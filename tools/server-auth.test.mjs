@@ -236,7 +236,7 @@ test('callback: the limiter blocks before the token endpoint is called', async (
   assert.equal(r.status, 302);
   assert.equal(errOf(r), 'rate');
   assert.equal(ctx.fake.calls.length, 0);
-  assert.ok(ctx.events.some((e) => e.type === 'auth.sign_in_failed' && e.code === 'rate'));
+  assert.ok(!ctx.events.some((e) => e.type === 'auth.sign_in_failed'), 'no per-hit event on the rate path');
   assert.ok(r.cookies.some((c) => /^demo_oauth=;|Max-Age=0/.test(c)));
 });
 

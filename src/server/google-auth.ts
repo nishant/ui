@@ -444,7 +444,7 @@ export function createGoogleAuth(o: GoogleAuthOptions): GoogleAuth {
       const q = req.url.searchParams;
 
       const ip = clientIp((n) => req.header(n), req.remoteAddress, { trust }) ?? 'unknown';
-      if (!limiter.hit(ip, now())) return fail('rate');
+      if (!limiter.hit(ip, now())) return redirect(withParam(back, 'auth_error', 'rate'), [clearOauth]);
 
       if (!oauth) return fail('state');
       const state = q.get('state');
