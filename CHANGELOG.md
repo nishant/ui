@@ -16,7 +16,7 @@ a minor adds, and a patch fixes.
 ### Changed
 
 - `jose` 6.2.15 (pinned exact) is a dependency of `nish-ui/server`. The browser entries never import it.
-- Size budget for the root bundle raised for the sign-in components.
+- Internal: the root bundle size budget and the docs site's /overview route budget (now 175 KB gzip) are raised for the sign-in components.
 
 ### Fixed
 
