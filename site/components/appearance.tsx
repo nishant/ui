@@ -91,7 +91,7 @@ useEffect(() => applyAppearance(prefs), [prefs]);
   }}
 />`,
   guidelines: [
-    "Import '@nish/ui/fonts-extra.css' once for the extra fonts. A browser downloads a face only when it is chosen; Inter and System cost nothing.",
+    "Import '@nish/ui/fonts-extra.css' once for the extra fonts. A browser downloads a face only when it is chosen, or hovered or focused in the picker; Inter and System cost nothing.",
     'APPEARANCE (from the tokens) lists the accent, font, text size and density presets the fields offer.',
     'Run stored data through normalizeAppearance before use: it fills defaults and drops unknown ids and wrong types, and never throws.',
     'applyAppearance sets data-nish-accent, data-nish-font, data-nish-text, data-nish-density and data-nish-mono-numbers on <html>. A default value removes its attribute, so the defaults leave <html> untouched.',

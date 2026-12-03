@@ -57,6 +57,24 @@ describe('AppearanceFields', () => {
     expect(sample?.textContent).toBe('Aa 0123 $1,950.00');
   });
 
+  it('loads a font sample only once its option is chosen, hovered or focused', () => {
+    setup();
+    const sample = (name: RegExp) => radio('Font', name).querySelector('.nish-font-sample');
+    expect(sample(/Inter/)?.getAttribute('data-font')).toBe('inter');
+    expect(sample(/Geist/)?.hasAttribute('data-font')).toBe(false);
+    expect(sample(/JetBrains Mono/)?.hasAttribute('data-font')).toBe(false);
+
+    fireEvent.pointerEnter(radio('Font', /Geist/));
+    expect(sample(/Geist/)?.getAttribute('data-font')).toBe('geist');
+    fireEvent.pointerLeave(radio('Font', /Geist/));
+    expect(sample(/Geist/)?.getAttribute('data-font')).toBe('geist');
+    expect(sample(/JetBrains Mono/)?.hasAttribute('data-font')).toBe(false);
+
+    fireEvent.focus(radio('Font', /JetBrains Mono/));
+    expect(sample(/JetBrains Mono/)?.getAttribute('data-font')).toBe('mono');
+    expect(sample(/Source Serif/)?.hasAttribute('data-font')).toBe(false);
+  });
+
   it('calls onChange with the full next object for each control', () => {
     const onChange = setup();
     fireEvent.click(radio('Accent color', /Rose/));
