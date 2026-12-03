@@ -181,7 +181,7 @@
       "name": "everything from .",
       "from": "nish-ui",
       "import": "*",
-      "maxKB": 128.6
+      "maxKB": 131.8
     },
     {
       "name": "nish-ui/theme",

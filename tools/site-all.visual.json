@@ -243,6 +243,12 @@
       "settle": 1000
     },
     {
+      "name": "sign-in",
+      "url": "http://localhost:5191/#/components/sign-in",
+      "waitFor": "[data-page]",
+      "settle": 1000
+    },
+    {
       "name": "service-tokens",
       "url": "http://localhost:5191/#/components/service-tokens",
       "waitFor": "[data-page]",

@@ -95,6 +95,21 @@ export const cases: Record<string, Case> = {
       <p>ready</p>
     </ui.AsyncPanel>
   ),
+  SignInCard: () => <ui.SignInCard appName="Notes" me={null} />,
+  NoAccessCard: () => (
+    <ui.NoAccessCard
+      appName="Notes"
+      onSignOut={() => {}}
+      me={{ authed: true, access: false, mode: 'google', signIn: { google: true, password: false }, hint: false, user: { uid: 'u1', iat: 0, exp: 0, email: 'ada@example.com', name: 'Ada', picture: null, roles: ['guest'], grants: [], owner: false, via: 'google' } }}
+    />
+  ),
+  UserMenu: () => (
+    <ui.UserMenu
+      onSignOut={() => {}}
+      me={{ authed: true, access: true, mode: 'google', signIn: { google: true, password: false }, hint: false, user: { uid: 'u1', iat: 0, exp: 0, email: 'ada@example.com', name: 'Ada', picture: null, roles: ['family'], grants: [], owner: false, via: 'google' } }}
+    />
+  ),
+  GoogleMark: () => <ui.GoogleMark />,
   Avatar: () => <ui.Avatar name="Ada Lovelace" status="ok" />,
   AvatarGroup: () => (
     <ui.AvatarGroup max={2}>

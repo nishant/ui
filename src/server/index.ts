@@ -10,3 +10,7 @@ export * from './inbox/client';
 export * from './inbox/action';
 export * from './service-tokens';
 export * from './cross-site';
+export * from './roles';
+export * from './identity';
+export * from './auth-env';
+export * from './google-auth';

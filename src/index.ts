@@ -321,3 +321,10 @@ export { Progress } from './components/progress';
 export type { ProgressProps, ProgressTone } from './components/progress';
 export { VisuallyHidden } from './components/visually-hidden';
 export type { VisuallyHiddenProps } from './components/visually-hidden';
+
+export { SignInCard, NoAccessCard, UserMenu } from './components/sign-in';
+export type { SignInCardProps, NoAccessCardProps, UserMenuProps } from './components/sign-in';
+export { GoogleMark } from './components/google-mark';
+export type { GoogleMarkProps } from './components/google-mark';
+export { useIdentity, authErrorFromUrl } from './components/identity';
+export type { UseIdentity, UseIdentityOptions, MeData, AuthErrorCode } from './components/identity';
