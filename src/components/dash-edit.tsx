@@ -221,13 +221,10 @@ export function DashEditGrid({
                   ) : undefined
                 }
               >
-                {editing ? (
-                  <div inert className={DASH_EDIT_BODY_CLASS}>
-                    {w.render()}
-                  </div>
-                ) : (
-                  w.render()
-                )}
+                {/* The same wrapper in both modes, so toggling edit never remounts the widget body. */}
+                <div inert={editing || undefined} className={editing ? DASH_EDIT_BODY_CLASS : 'contents'}>
+                  {w.render()}
+                </div>
               </Tile>
             </div>
           );

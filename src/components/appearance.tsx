@@ -1,5 +1,5 @@
 'use client';
-import { useRef, type ComponentPropsWithoutRef, type KeyboardEvent, type ReactNode, type Ref } from 'react';
+import { useRef, useState, type ComponentPropsWithoutRef, type KeyboardEvent, type ReactNode, type Ref } from 'react';
 import { cn } from '../cn';
 import { APPEARANCE } from '../tokens.mjs';
 import type { AccentId, AppearancePrefs, DensityId, FontId, TextSizeId } from '../appearance';
@@ -45,10 +45,12 @@ interface RadioCardsProps<T extends string> {
   className: string;
   optionClass: string;
   renderOption(id: T, on: boolean): ReactNode;
+  /** Called when the pointer enters an option or it takes focus. */
+  onPreview?(id: T): void;
 }
 
 /** A radiogroup of buttons with one Tab stop (the chosen one) and arrow keys, Home and End, like ChipFilter. */
-function RadioCards<T extends string>({ label, describedBy, ids, value, disabled, onPick, className, optionClass, renderOption }: RadioCardsProps<T>) {
+function RadioCards<T extends string>({ label, describedBy, ids, value, disabled, onPick, className, optionClass, renderOption, onPreview }: RadioCardsProps<T>) {
   const groupRef = useRef<HTMLDivElement | null>(null);
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const selected = ids.indexOf(value);
@@ -92,6 +94,8 @@ function RadioCards<T extends string>({ label, describedBy, ids, value, disabled
             tabIndex={i === tabStop ? 0 : -1}
             disabled={disabled}
             onClick={() => pick(i)}
+            onPointerEnter={onPreview ? () => onPreview(id) : undefined}
+            onFocus={onPreview ? () => onPreview(id) : undefined}
             className={cn(OPTION_BASE, on ? OPTION_ON : OPTION_OFF, optionClass)}
           >
             {renderOption(id, on)}
@@ -107,6 +111,11 @@ function RadioCards<T extends string>({ label, describedBy, ids, value, disabled
  *  `applyAppearance`; the extra fonts need `@nish/ui/fonts-extra.css`. */
 export function AppearanceFields({ value, onChange, disabled = false, ref, className, ...rest }: AppearanceFieldsProps) {
   const t = useStrings(APPEARANCE_STRINGS);
+  // A sample takes its font only once it is chosen, hovered or focused, so opening the picker does not
+  // download every extra face (a browser fetches a face only when an element uses it). Kept once seen,
+  // so a sample never flips back to the default font.
+  const [previewed, setPreviewed] = useState<ReadonlySet<FontId>>(() => new Set());
+  const preview = (id: FontId) => setPreviewed((prev) => (prev.has(id) ? prev : new Set(prev).add(id)));
   const set = <K extends keyof AppearancePrefs>(key: K, next: AppearancePrefs[K]) => {
     if (value[key] !== next) onChange({ ...value, [key]: next });
   };
@@ -137,6 +146,7 @@ export function AppearanceFields({ value, onChange, disabled = false, ref, class
           value={value.font}
           disabled={disabled}
           onPick={(id) => set('font', id)}
+          onPreview={preview}
           className="grid w-full grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-4"
           optionClass="flex min-h-11 min-w-0 flex-col gap-1 px-3 py-2.5"
           renderOption={(id, on) => (
@@ -145,7 +155,7 @@ export function AppearanceFields({ value, onChange, disabled = false, ref, class
                 <span className="truncate">{APPEARANCE.fonts[id].label}</span>
                 {on ? <CheckIcon aria-hidden="true" className="size-4 shrink-0 text-th-accent" /> : null}
               </span>
-              <span aria-hidden="true" data-font={id} className="nish-font-sample truncate text-base text-th-hi">
+              <span aria-hidden="true" data-font={on || previewed.has(id) ? id : undefined} className="nish-font-sample truncate text-base text-th-hi">
                 {t.appearanceFontSample}
               </span>
             </>

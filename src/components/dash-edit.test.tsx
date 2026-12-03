@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { renderToString } from 'react-dom/server';
-import { createRef, useState } from 'react';
+import { createRef, useEffect, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DashEditControls, DashEditGrid } from './dash-edit';
 import type { DashCatalogItem, DashLayout, DashWidget } from './dash-edit';
@@ -85,6 +85,32 @@ describe('DashEditGrid', () => {
     const body = container.querySelector('[inert]')!;
     expect(body.className).toContain('pointer-events-none');
     expect(body.className).toContain('opacity-70');
+  });
+
+  it('keeps each widget mounted, with its state, when edit mode turns on and off', () => {
+    let mounts = 0;
+    function Counter() {
+      const [n, setN] = useState(0);
+      useEffect(() => {
+        mounts++;
+      }, []);
+      return (
+        <button type="button" onClick={() => setN((v) => v + 1)}>
+          Count {n}
+        </button>
+      );
+    }
+    const widgets: DashWidget[] = [{ id: 'count', title: 'Counter', render: () => <Counter /> }];
+    const props = { widgets, layout: { order: [], hidden: [] }, onLayoutChange: () => {}, addOpen: false, onAddOpenChange: () => {} };
+    const { rerender, container } = render(<DashEditGrid {...props} editing={false} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Count 0' }));
+    expect(screen.getByRole('button', { name: 'Count 1' })).toBeTruthy();
+    rerender(<DashEditGrid {...props} editing />);
+    expect(container.querySelector('[inert]')?.textContent).toBe('Count 1');
+    rerender(<DashEditGrid {...props} editing={false} />);
+    expect(screen.getByRole('button', { name: 'Count 1' })).toBeTruthy();
+    expect(container.querySelector('[inert]')).toBeNull();
+    expect(mounts).toBe(1);
   });
 
   it('arrows and hide call onLayoutChange with a normalized layout', () => {
