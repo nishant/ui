@@ -232,6 +232,26 @@ nonce:
 - Fonts are served from the package (`nish-ui/fonts/*`), and Favicon makes no third-party
   request unless you configure one.
 
+## Sign in with Google
+
+`nish-ui/server` signs people in with Google and checks what each one may open. Owner, family and
+guests come from a roles file on the server; every app reads one shared config file.
+
+```ts
+import { createGoogleAuth } from 'nish-ui/server';
+import { crossSiteGuard, mountGoogleAuth, requireGrant } from 'nish-ui/server/hono';
+
+const auth = createGoogleAuth({ app: 'notes', appName: 'Notes', sessionSecret, publicOrigin: 'https://notes.example.com' });
+app.use('*', crossSiteGuard());
+mountGoogleAuth(app, auth, { secure: true });
+app.use('/api/*', requireGrant(auth, 'notes:view'));
+```
+
+In the browser, `useIdentity()` reads `/api/me`, and `SignInCard`, `NoAccessCard` and `UserMenu`
+draw the screens. `onSignIn` lets an app refuse or record a sign-in; `allowSilent: false` always
+shows the account picker. Every option, the roles file and the screens:
+[Sign in](https://design.nish.software/#/sign-in).
+
 ## Languages and right-to-left
 
 ```tsx

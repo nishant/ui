@@ -1,6 +1,6 @@
 import { createRef, useState } from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DateRange } from './calendar-classes';
 import { DateRangePicker } from './date-range-picker';
 import { Field } from './forms';
@@ -267,6 +267,14 @@ describe('DateRangePicker controlled and uncontrolled', () => {
 });
 
 describe('DateRangePicker calendar', () => {
+  // The calendar opens on today's month and these tests press November 2026 days: pin the clock there.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-15T12:00:00') });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('opens a dialog named Choose dates from the button', async () => {
     render(<Controlled />);
     const button = screen.getByRole('button', { name: 'Choose dates' });

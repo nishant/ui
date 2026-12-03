@@ -93,6 +93,15 @@ Shared state (theme listeners, the overlay stack, the toast store, the format lo
 strings) goes in `shared('<key>', init)` from `src/runtime.ts`, never in a module-level variable,
 so two copies of the package on one page agree.
 
+## The sign-in kit
+
+The Google sign-in kit is split by runtime. `src/server/google-auth.ts` is framework-free Node
+(the flow, cookies and grants), with `roles.ts`, `identity.ts` (the signed identity token, `jose`)
+and `auth-env.ts` (the shared config file) beside it; `src/server/hono.ts` adds the routes and
+guards; `src/auth-types.ts` holds the types both sides share; and the browser pieces
+(`src/components/sign-in.tsx`, `identity.tsx`, `google-mark.tsx`) never import `jose`. Tests fake
+Google with `tools/fixtures/google-fake.mjs` and never touch the network.
+
 ## Repo layout
 
 | Path | What |

@@ -1,6 +1,8 @@
 /* User-facing English strings, one typed object. No directive, no React. Set them once with
  * <NishProvider strings>; a per-instance prop always wins. */
 
+import type { AuthErrorCode } from '../auth-types';
+
 export interface NishStrings {
   /** Modal, Drawer, SheetHandle, CommandPalette: close button label. */
   close: string;
@@ -338,6 +340,40 @@ export interface NishStrings {
   accordion: string;
   /** Progress: label of an indeterminate bar. */
   progressIndeterminate: string;
+  /** SignInCard: title. */
+  signInTitle: (app: string) => string;
+  /** SignInCard: text under the title. */
+  signInBody: string;
+  /** SignInCard: the Google button. */
+  signInWithGoogle: string;
+  /** SignInCard: reveals the password form. */
+  usePassword: string;
+  /** SignInCard: password field label. */
+  password: string;
+  /** SignInCard: password form submit button. */
+  signIn: string;
+  /** SignInCard: submit button label while the password is checked. */
+  signingIn: string;
+  /** NoAccessCard: title. */
+  noAccessTitle: string;
+  /** NoAccessCard: text for a signed-in account that does not hold the app's access grant. */
+  noAccessBody: (email: string, app: string) => string;
+  /** NoAccessCard: text for an account that has been turned off. */
+  disabledBody: string;
+  /** NoAccessCard: button that asks the owner for access. */
+  requestAccess: string;
+  /** NoAccessCard: shown instead of the request button once the request went out. */
+  requestSent: string;
+  /** NoAccessCard, UserMenu: link back to the Google account chooser. */
+  switchAccount: string;
+  /** NoAccessCard, UserMenu: ends the session. */
+  signOut: string;
+  /** UserMenu: the line that lists the account's roles. */
+  rolesLabel: (roles: string) => string;
+  /** UserMenu: accessible name of the avatar button. */
+  accountMenu: string;
+  /** SignInCard: the message for a failed sign-in (`?auth_error=`). Empty for `sso`, which shows nothing. */
+  authError: (code: AuthErrorCode) => string;
 }
 
 /* Groups are module-level constants: `useStrings` memoizes on their identity, so never build one inside a
@@ -622,6 +658,40 @@ export const TIME_STRINGS = {
   invalidTime: 'Enter a valid time.',
 } satisfies Partial<NishStrings>;
 
+const AUTH_ERRORS: Record<AuthErrorCode, string> = {
+  state: 'That sign-in took too long or was opened in another tab. Try again.',
+  denied: 'Sign-in was canceled.',
+  unverified: 'That Google account has no verified email address.',
+  google: 'Google did not answer. Try again in a minute.',
+  config: 'Sign-in is not set up for this app yet.',
+  disabled: 'This account has been turned off.',
+  mismatch: 'That email belongs to a different Google account here. Ask Nish.',
+  rate: 'Too many tries. Wait a minute and try again.',
+  sso: '',
+  refused: 'This account cannot sign in here.',
+};
+
+/** @internal Defaults for SignInCard, NoAccessCard, UserMenu. */
+export const AUTH_STRINGS = {
+  signInTitle: (app) => `Sign in to ${app}`,
+  signInBody: 'Use the Google account Nish added. Anyone else can sign in and ask for access.',
+  signInWithGoogle: 'Sign in with Google',
+  usePassword: 'Use the password instead',
+  password: 'Password',
+  signIn: 'Sign in',
+  signingIn: 'Signing in',
+  noAccessTitle: 'No access yet',
+  noAccessBody: (email, app) => `You are signed in as ${email}, but this account cannot open ${app} yet.`,
+  disabledBody: 'This account has been turned off. Ask Nish if that is a mistake.',
+  requestAccess: 'Ask Nish for access',
+  requestSent: 'Request sent. You will get access once Nish approves it.',
+  switchAccount: 'Use another account',
+  signOut: 'Sign out',
+  rolesLabel: (roles) => `Roles: ${roles}`,
+  accountMenu: 'Account',
+  authError: (code) => AUTH_ERRORS[code] ?? '',
+} satisfies Partial<NishStrings>;
+
 /** Every English default. Built from the groups; components read their own groups through `useStrings`. */
 export const DEFAULT_STRINGS: NishStrings = /* @__PURE__ */ Object.assign(
   {},
@@ -652,6 +722,7 @@ export const DEFAULT_STRINGS: NishStrings = /* @__PURE__ */ Object.assign(
   SLIDER_STRINGS,
   ACCORDION_STRINGS,
   TIME_STRINGS,
+  AUTH_STRINGS,
 ) as NishStrings;
 
 /* Compile-time completeness check: a key of NishStrings that no group defines makes this record non-empty and
@@ -683,6 +754,7 @@ type AllGroups =
   & typeof AVATAR_STRINGS
   & typeof SLIDER_STRINGS
   & typeof ACCORDION_STRINGS
-  & typeof TIME_STRINGS;
+  & typeof TIME_STRINGS
+  & typeof AUTH_STRINGS;
 const _complete: Record<Exclude<keyof NishStrings, keyof AllGroups>, never> = {};
 void _complete;

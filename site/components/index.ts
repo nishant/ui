@@ -117,6 +117,7 @@ import { breadcrumbs } from './breadcrumbs';
 import { accordion } from './accordion';
 import { separator } from './separator';
 import { avatar } from './avatar';
+import { signIn } from './sign-in';
 import { progress } from './progress';
 import { visuallyHidden } from './visually-hidden';
 import { portal } from './portal';
@@ -170,6 +171,7 @@ export const COMPONENT_DOCS: ComponentDoc[] = [
   kbd,
   separator,
   avatar,
+  signIn,
   progress,
   visuallyHidden,
   copyButton,
