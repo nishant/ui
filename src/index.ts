@@ -11,7 +11,9 @@ export type { NishStrings } from './components/strings';
 export { Portal } from './components/portal';
 export type { PortalProps } from './components/portal';
 export { useIsClient, useIsoLayoutEffect, isRtl } from './components/client';
-export { THEMES, SCALE, COLOR_ROLES, SOFT_ROLES, HUE_ROLES, SHADOWS, DEFAULT_THEME } from './tokens.mjs';
+export { THEMES, SCALE, COLOR_ROLES, SOFT_ROLES, HUE_ROLES, SHADOWS, DEFAULT_THEME, APPEARANCE } from './tokens.mjs';
+export { DEFAULT_APPEARANCE, normalizeAppearance, applyAppearance } from './appearance';
+export type { AccentId, FontId, TextSizeId, DensityId, AppearancePrefs } from './appearance';
 export { Button, IconButton, Card, CardHeader, Badge, Input, Select, Label } from './components/primitives';
 export { buttonClass, iconButtonClass, cardClass, badgeClass, fieldClass, revealClass, linkClass } from './components/primitives-classes';
 export type {
@@ -38,7 +40,7 @@ export type {
   FieldClassOptions,
   LabelProps,
 } from './components/primitives';
-export { Textarea, Checkbox, Switch, Field, FieldGroup, SearchInput, Chip, ChipGroup } from './components/forms';
+export { Textarea, Checkbox, Switch, Field, FieldGroup, SearchInput, Chip, ChipGroup, ChipFilter } from './components/forms';
 export { chipClass } from './components/forms-classes';
 export type {
   TextareaProps,
@@ -49,6 +51,8 @@ export type {
   SearchInputProps,
   ChipProps,
   ChipGroupProps,
+  ChipFilterProps,
+  ChipFilterOption,
 } from './components/forms';
 export type { ChipClassOptions, ChipVariant } from './components/forms-classes';
 export { Tabs, TabPanel } from './components/tabs';
@@ -191,6 +195,21 @@ export type {
   BarChartProps,
   RangeBarProps,
 } from './components/charts';
+export { niceTicks } from './components/charts-classes';
+export { Tile, DashGrid, KpiStrip, Delta } from './components/dashboard';
+export { tileClass, dashGridClass } from './components/dashboard-classes';
+export type { TileProps, DashGridProps, KpiStripProps, KpiItem, DeltaProps, TileSpan } from './components/dashboard';
+export { DashEditGrid, DashEditControls } from './components/dash-edit';
+export { resolveLayout, moveInLayout, dropInLayout, hideInLayout, showInLayout } from './components/dash-edit-classes';
+export type {
+  DashEditGridProps,
+  DashEditControlsProps,
+  DashWidget,
+  DashLayout,
+  DashCatalogItem,
+} from './components/dash-edit';
+export { AppearanceFields } from './components/appearance';
+export type { AppearanceFieldsProps } from './components/appearance';
 export { CommandPalette, useCommandHotkey, navigateFromLayer } from './components/command';
 export type { CommandItem, CommandPaletteProps } from './components/command';
 export {

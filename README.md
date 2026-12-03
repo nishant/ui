@@ -285,18 +285,18 @@ More than 100 components, each with live stories, props and guidelines on the
 
 - **Actions and inputs:** Button, IconButton, Input, Textarea, Select, Combobox, DatePicker,
   DateRangePicker, Calendar, RangeCalendar, TimeField, MultiSelect, Checkbox, Switch, RadioGroup, Slider, TagInput, FileDropzone,
-  NumberField, Segmented, Chip, SearchInput, Field, FieldGroup, Label
+  NumberField, Segmented, Chip, ChipFilter, SearchInput, Field, FieldGroup, Label
 - **Feedback:** Toast, Callout, Spinner, Skeleton, Progress, EmptyState, ErrorState, StatusDot,
   Meter, LoadingBar, ConnectionBanner, AppErrorBoundary
 - **Overlays:** Modal, Drawer, ConfirmDialog, Popover, DropdownMenu, ContextMenu, Tooltip, HoverCard,
   CommandPalette, Portal
-- **Settings:** SettingsSection, SettingRow, ServiceTokensSection (list and revoke service
+- **Settings:** SettingsSection, SettingRow, AppearanceFields, ServiceTokensSection (list and revoke service
   tokens)
 - **Layout and navigation:** AppShell (bottom bar, rail and a collapsible sidebar), AppHeader,
   BottomNav, NavRail, MoreSheet, SectionNav, Tabs, Pagination, Breadcrumbs, Accordion,
   Disclosure, PageHeader, PageContainer, SectionHeader, Card, Separator, StickyBar,
-  StickyActionBar, ScrollRow, Carousel
-- **Data and display:** Table, ResponsiveTable, VirtualList, VirtualTable, TreeView, FilterBar, Stat, Badge, Avatar, AvatarGroup,
+  StickyActionBar, ScrollRow, Carousel, DashGrid, Tile, DashEditGrid, DashEditControls
+- **Data and display:** Table, ResponsiveTable, VirtualList, VirtualTable, TreeView, FilterBar, Stat, KpiStrip, Delta, Badge, Avatar, AvatarGroup,
   Kbd, KeyValueList, ListRow, LinkCard, Favicon, RelativeTime, CopyButton, LineChart, BarChart,
   Sparkline, ChartLegend, RangeBar, MediaRow, ActivityFeed, Inbox, VisuallyHidden
 - **Flow and canvas:** SplitStage, WorkflowBoard, StepBar, FlowSteps, AgentNode, AnimatedList,
@@ -316,6 +316,7 @@ Entry points:
 | `nish-ui/nish.min.css`, `nish-ui/nish-components.min.css` | The same two files, minified |
 | `nish-ui/tokens.css` | Only the design tokens as CSS variables (`--nish-*`) |
 | `nish-ui/fonts.css` | Only the `@font-face` rules for the bundled fonts |
+| `nish-ui/fonts-extra.css` | Opt-in `@font-face` rules for the extra appearance fonts |
 | `nish-ui/base.css` | Only the base element styles; `nish.css` is these three together |
 | `nish-ui/theme` | Theme switching and static-page helpers, React-free |
 | `nish-ui/format` | Money, percent, date formatters (locale-aware) |

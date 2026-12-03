@@ -15,6 +15,7 @@ import {
 import { cn } from '../cn';
 import { CHART, seriesColor, tooltipStyle } from '../chart';
 import { isRtl } from './client';
+import { niceTicks } from './charts-classes';
 import { chartNumber, decimateMinMax, mergeRefs } from './data-classes';
 import { Skeleton } from './feedback';
 import { useMediaQuery } from './hooks';
@@ -102,8 +103,11 @@ export interface LineChartProps extends Omit<ComponentPropsWithoutRef<'div'>, 'c
   yFormat?: (v: number) => string;
   /** Formats x axis ticks and the tooltip heading. */
   xFormat?: (v: number) => string;
-  /** How many y axis labels. Default 4. */
+  /** How many y axis labels. Default 4. With `nice`, about this many. */
   yTicks?: number;
+  /** Round y axis ticks (1, 2 or 5 times a power of ten) that span the data and `baseline`,
+   *  with no extra padding. The label count can differ from `yTicks` by one or two. Default false. */
+  nice?: boolean;
   /** How many x axis labels. Default 4. */
   xTicks?: number;
   /** A dashed horizontal reference line, e.g. the previous close. */
@@ -141,6 +145,7 @@ export function LineChart({
   xFormat,
   yTicks = 4,
   xTicks = 4,
+  nice = false,
   baseline,
   tone,
   label,
@@ -192,6 +197,13 @@ export function LineChart({
       yMin = Math.min(yMin, baseline);
       yMax = Math.max(yMax, baseline);
     }
+    const xMin = xs[0];
+    const xMax = xs[xs.length - 1];
+    const xRange = { xMin, xMax: xMax === xMin ? xMin + 1 : xMax };
+    if (nice) {
+      const n = niceTicks(yMin, yMax, yTicks);
+      return { ...xRange, yMin: n.min, yMax: n.max, yTickValues: n.ticks };
+    }
     if (yMin === yMax) {
       const d = Math.abs(yMin) * 0.05 || 1;
       yMin -= d;
@@ -201,10 +213,8 @@ export function LineChart({
       yMin -= d;
       yMax += d;
     }
-    const xMin = xs[0];
-    const xMax = xs[xs.length - 1];
-    return { xMin, xMax: xMax === xMin ? xMin + 1 : xMax, yMin, yMax };
-  }, [lines, xs, baseline]);
+    return { ...xRange, yMin, yMax, yTickValues: null as number[] | null };
+  }, [lines, xs, baseline, nice, yTicks]);
 
   // Each series as runs of finite points sorted by x (a gap starts a new run). Depends on the data only.
   const runs = useMemo(
@@ -234,7 +244,7 @@ export function LineChart({
     return () => document.removeEventListener('pointerdown', onDown);
   }, [active, wrapEl]);
 
-  const yLabels = scale ? ticksBetween(scale.yMin, scale.yMax, yTicks).map((v) => ({ v, text: yFmt(v) })) : [];
+  const yLabels = scale ? (scale.yTickValues ?? ticksBetween(scale.yMin, scale.yMax, yTicks)).map((v) => ({ v, text: yFmt(v) })) : [];
   const padLeft = Math.ceil(Math.max(0, ...yLabels.map((l) => l.text.length)) * 6.6) + 10;
   const plotW = Math.max(0, width - padLeft - PAD_RIGHT);
   // Where the plot starts. In RTL the y labels sit on the right, so the label gutter swaps sides.

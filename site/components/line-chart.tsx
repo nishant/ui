@@ -23,6 +23,7 @@ const PRICE = walk(78, 180, 1.4, 7);
 const GAPPY = walk(78, 180, 1.4, 7, [30, 31, 32, 33]);
 const OTHER = walk(78, 176, 1.2, 21);
 const THIRD = walk(78, 184, 1.6, 33);
+const BUILD: LinePoint[] = [73.2, 76.8, 81.4, 79.1, 84.6, 89.7, 86.3, 82.5].map((y, i) => ({ x: i + 1, y }));
 const px = (v: number) => money(v);
 const tx = (v: number) => time(v, { timeZone: 'America/New_York' });
 
@@ -49,10 +50,11 @@ export const lineChart: ComponentDoc = {
     { key: 'area', label: 'Area fill', type: 'boolean' },
     { key: 'baseline', label: 'Baseline (previous close)', type: 'boolean' },
     { key: 'gaps', label: 'Gap in the data', type: 'boolean' },
+    { key: 'nice', label: 'Round y ticks (nice)', type: 'boolean' },
     { key: 'state', label: 'State', type: 'select', options: ['data', 'loading', 'empty'] },
     { key: 'locale', label: 'Locale (default axis numbers)', type: 'select', options: ['en-US', 'de-DE', 'fr-FR'] },
   ],
-  initial: { tone: 'chart-1', height: 200, area: true, baseline: true, gaps: false, state: 'data', locale: 'en-US' },
+  initial: { tone: 'chart-1', height: 200, area: true, baseline: true, gaps: false, nice: false, state: 'data', locale: 'en-US' },
   render: (a) => (
     <Chart
       mode={a.state as Mode}
@@ -60,6 +62,7 @@ export const lineChart: ComponentDoc = {
       tone={a.tone as ChartTone}
       height={Number(a.height)}
       area={!!a.area}
+      nice={!!a.nice}
       baseline={a.baseline ? (PRICE[0].y ?? undefined) : undefined}
       locale={a.locale as string}
       {...(a.locale !== 'en-US' ? { yFormat: undefined, xFormat: undefined } : {})}
@@ -73,6 +76,7 @@ export const lineChart: ComponentDoc = {
       height: Number(a.height) === 200 ? undefined : Number(a.height),
       area: a.area ? true : undefined,
       baseline: a.baseline ? '{previousClose}' : undefined,
+      nice: a.nice ? true : undefined,
       yFormat: a.locale === 'en-US' ? '{money}' : undefined,
       xFormat: a.locale === 'en-US' ? '{time}' : undefined,
       loading: a.state === 'loading' ? true : undefined,
@@ -126,6 +130,18 @@ export const lineChart: ComponentDoc = {
         </div>
       ),
     },
+    {
+      id: 'nice',
+      name: 'Round ticks',
+      note: 'The same build times twice. Without nice the y axis is padded by 6% and split evenly, so the labels land on odd numbers; with nice they are whole steps of 1, 2 or 5 times a power of ten that just cover the data.',
+      wide: true,
+      render: () => (
+        <div className="grid w-full min-w-0 gap-4 sm:grid-cols-2">
+          <LineChart label="Build time in seconds, nice off" data={BUILD} height={160} />
+          <LineChart label="Build time in seconds, nice on" data={BUILD} height={160} nice />
+        </div>
+      ),
+    },
     { id: 'loading', name: 'Loading', render: () => <Chart mode="loading" /> },
     { id: 'empty', name: 'Empty', render: () => <Chart mode="empty" /> },
     { id: 'short', name: 'Short', render: () => <Chart height={100} yTicks={2} xTicks={2} tone="ok" area /> },
@@ -147,6 +163,7 @@ import { money, time } from '@nish/ui/format';
     'Without yFormat and xFormat the axis numbers use the locale prop, else the NishProvider locale, else en-US. When you pass your own formatters (money, time) they win.',
     'Under dir="rtl" (or NishProvider dir) the x axis runs right to left, the y labels move to the right and the arrow keys follow. The empty and no-data texts come from NishProvider strings (noData, noDataNamed).',
     'ref and any div attribute (id, data-*, aria-*, style) go on the root.',
+    'nice rounds the y axis to steps of 1, 2 or 5 times a power of ten that span the data and the baseline, with no padding; the label count can differ from yTicks by one or two. niceTicks(min, max, count) is the same rounding for your own axes.',
     'x is any number (epoch ms works); xFormat turns it into text for the axis and the tooltip heading.',
     "Always pass label: it is the chart's accessible name. The data table for screen readers is generated for you (first 200 points).",
     'Use tone for meaning (ok, loss), chart-1 to chart-8 for categories. Do not rely on red and green alone to tell series apart.',

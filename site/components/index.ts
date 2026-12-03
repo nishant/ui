@@ -35,6 +35,9 @@ import { toastDoc } from './toast';
 import { callout } from './callout';
 import { statusDot } from './status-dot';
 import { stat } from './stat';
+import { tile } from './tile';
+import { kpiStrip } from './kpi-strip';
+import { dashEdit } from './dash-edit';
 import { meter } from './meter';
 import { sparkline } from './sparkline';
 import { disclosure } from './disclosure';
@@ -60,6 +63,7 @@ import { chip } from './chip';
 import { tabs } from './tabs';
 import { inbox } from './inbox';
 import { themeToggle } from './theme-toggle';
+import { appearance } from './appearance';
 import { mountThemeToggleDoc } from './mount-theme-toggle';
 import { showToastDoc } from './show-toast';
 import { confirmDialogFnDoc } from './confirm-dialog-fn';
@@ -165,6 +169,9 @@ export const COMPONENT_DOCS: ComponentDoc[] = [
   callout,
   statusDot,
   stat,
+  tile,
+  kpiStrip,
+  dashEdit,
   meter,
   sparkline,
   disclosure,
@@ -198,6 +205,7 @@ export const COMPONENT_DOCS: ComponentDoc[] = [
   accordion,
   inbox,
   themeToggle,
+  appearance,
   mountThemeToggleDoc,
   showToastDoc,
   confirmDialogFnDoc,

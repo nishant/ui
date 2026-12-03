@@ -1,5 +1,5 @@
-import { Badge, ListRow, Switch } from '../../src';
-import { BellIcon, ChartIcon, SettingsIcon } from '../lib/icons';
+import { Badge, Card, ListRow, Switch } from '../../src';
+import { BellIcon, ChartIcon, InboxIcon, LayersIcon, RefreshIcon, SettingsIcon } from '../lib/icons';
 import { jsx } from '../lib/jsx';
 import type { ComponentDoc } from './types';
 
@@ -32,10 +32,11 @@ export const listRow: ComponentDoc = {
     { key: 'meta', label: 'Meta', type: 'boolean' },
     { key: 'icon', label: 'Icon', type: 'boolean' },
     { key: 'dense', label: 'Dense', type: 'boolean' },
+    { key: 'iconTile', label: 'Icon tile', type: 'boolean' },
     { key: 'active', label: 'Active', type: 'boolean' },
     { key: 'danger', label: 'Danger tone', type: 'boolean' },
   ],
-  initial: { kind: 'link', subtitle: true, meta: true, icon: true, dense: false, active: false, danger: false },
+  initial: { kind: 'link', subtitle: true, meta: true, icon: true, dense: false, iconTile: false, active: false, danger: false },
   render: (a) => (
     <ul className="m-0 w-full max-w-md list-none rounded-xl border border-th-line bg-th-surface p-1">
       <ListRow
@@ -47,6 +48,7 @@ export const listRow: ComponentDoc = {
         external={a.kind === 'external'}
         onClick={a.kind === 'button' ? () => undefined : undefined}
         dense={!!a.dense}
+        iconTile={!!a.iconTile}
         active={!!a.active}
         tone={a.danger ? 'danger' : undefined}
       />
@@ -62,6 +64,7 @@ export const listRow: ComponentDoc = {
       external: a.kind === 'external' ? true : undefined,
       onClick: a.kind === 'button' ? '{open}' : undefined,
       dense: a.dense ? true : undefined,
+      iconTile: a.iconTile ? true : undefined,
       active: a.active ? true : undefined,
       tone: a.danger ? 'danger' : undefined,
     }),
@@ -91,6 +94,21 @@ export const listRow: ComponentDoc = {
   stories: [
     { id: 'list', name: 'A list', render: () => <Rows /> },
     { id: 'dense', name: 'Dense', render: () => <Rows dense /> },
+    {
+      id: 'tile-rows',
+      name: 'Dense rows in a tile',
+      note: 'iconTile sets each icon in a small elevated tile; divider draws a hairline between rows. For lists inside a dashboard card.',
+      render: () => (
+        <Card padding="sm" className="w-full max-w-md">
+          <p className="px-3 pb-1 text-sm font-semibold text-th-hi">Recent orders</p>
+          <ul className="m-0 list-none p-0">
+            <ListRow dense iconTile divider icon={<InboxIcon />} title="Order 1042" subtitle="2 items, shipped" meta="$84.20" href="#/components/list-row" />
+            <ListRow dense iconTile divider icon={<RefreshIcon />} title="Order 1041" subtitle="Refund pending" meta="$19.00" href="#/components/list-row" />
+            <ListRow dense iconTile divider icon={<LayersIcon />} title="Order 1040" subtitle="5 items, delivered" meta="$212.75" href="#/components/list-row" />
+          </ul>
+        </Card>
+      ),
+    },
     {
       id: 'trailing',
       name: 'With a trailing control',
@@ -153,6 +171,7 @@ export const listRow: ComponentDoc = {
     'href goes through safeUrl: a javascript: or data: URL makes the row a plain row (or the button, when onClick is also given), never a link.',
     'ref and any li attribute (id, data-*, aria-*) go on the wrapper; className goes on the row inside it, where the link or button is. The chevron flips under dir="rtl".',
     'Do not put a second button inside a row that is itself a link or button. Trailing is for non-interactive badges or a Switch in a plain row.',
+    'In a card or dashboard tile, use dense iconTile divider: 44px rows, each icon in a 28px tile, and a hairline above every row but the first.',
     'Titles truncate (or wrap to two lines with titleLines={2}, as MediaRow does); subtitles clamp to two lines. Keep meta to a short value such as a date or an amount.',
   ],
 };

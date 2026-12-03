@@ -520,6 +520,10 @@ export interface ListRowProps extends Omit<ComponentPropsWithoutRef<'li'>, 'titl
   compact?: boolean;
   /** Opens the link in a new tab with an external icon. */
   external?: boolean;
+  /** Sets the icon in a 28px rounded tile on the elevated surface (a 16px icon), for dense rows in a dashboard tile. */
+  iconTile?: boolean;
+  /** A hairline above every row but the first, for rows stacked inside a card or tile. */
+  divider?: boolean;
   /** Classes for the row itself (the link, button or box inside the wrapper). */
   className?: string;
   /** The wrapper element. Default 'li'; pass 'div' outside a list. */
@@ -544,6 +548,8 @@ export function ListRow({
   dense = false,
   compact = false,
   external = false,
+  iconTile = false,
+  divider = false,
   className,
   as: wrapperTag = 'li',
   ref,
@@ -567,7 +573,13 @@ export function ListRow({
   );
   const body = (
     <>
-      {icon ? <span className="flex shrink-0 items-center text-th-hi3 [&>svg]:size-5">{icon}</span> : null}
+      {icon ? (
+        iconTile ? (
+          <span className="grid size-7 shrink-0 place-items-center rounded-md bg-th-elevated text-th-hi2 [&>svg]:size-4">{icon}</span>
+        ) : (
+          <span className="flex shrink-0 items-center text-th-hi3 [&>svg]:size-5">{icon}</span>
+        )
+      ) : null}
       <span className="min-w-0 flex-1">
         <span
           className={cn(
@@ -614,7 +626,7 @@ export function ListRow({
     inner = <div className={rowClass}>{body}</div>;
   }
   return (
-    <Wrapper {...rest} ref={ref as Ref<HTMLLIElement>} className="min-w-0">
+    <Wrapper {...rest} ref={ref as Ref<HTMLLIElement>} className={cn('min-w-0', divider && 'border-t border-th-line first:border-t-0')}>
       {inner}
     </Wrapper>
   );

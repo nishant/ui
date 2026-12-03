@@ -499,6 +499,33 @@ describe('Badge', () => {
     expect(container.querySelector('span > span')).toBeNull();
   });
 
+  it('icon renders hidden after the dot and before the text, 12px or 10px at xs', () => {
+    const icon = <svg data-testid="ic" />;
+    const { container, rerender } = render(
+      <Badge tone="ok" dot icon={icon}>
+        Up
+      </Badge>,
+    );
+    const root = container.firstElementChild!;
+    const [dot, wrap] = Array.from(root.children);
+    expect(classes(dot)).toContain('rounded-full');
+    expect(wrap.getAttribute('aria-hidden')).toBe('true');
+    expect(wrap.contains(screen.getByTestId('ic'))).toBe(true);
+    expect(classes(wrap)).toContain('[&>svg]:size-3');
+    expect(classes(wrap)).toContain('shrink-0');
+    expect(root.lastChild!.textContent).toBe('Up');
+    rerender(
+      <Badge size="xs" icon={icon}>
+        Up
+      </Badge>,
+    );
+    const xsWrap = container.firstElementChild!.firstElementChild!;
+    expect(classes(xsWrap)).toContain('[&>svg]:size-2.5');
+    expect(classes(xsWrap)).not.toContain('[&>svg]:size-3');
+    rerender(<Badge>Up</Badge>);
+    expect(container.querySelector('[aria-hidden]')).toBeNull();
+  });
+
   it('forwards ref, className and rest', () => {
     const ref = createRef<HTMLSpanElement>();
     render(

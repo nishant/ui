@@ -3,6 +3,7 @@ import { badgeClass } from '../../src';
 import { jsx } from '../lib/jsx';
 import type { ComponentDoc } from './types';
 import { Row } from './shared';
+import { BellIcon, CheckIcon, RefreshIcon, ShieldIcon } from '../lib/icons';
 
 // --- Badge --------------------------------------------------------------------------
 
@@ -32,9 +33,10 @@ export const badge: ComponentDoc = {
     { key: 'size', label: 'Size', type: 'select', options: ['sm', 'xs'] },
     { key: 'variant', label: 'Variant', type: 'select', options: ['pill', 'tag'] },
     { key: 'dot', label: 'Dot', type: 'boolean' },
+    { key: 'icon', label: 'Icon', type: 'boolean' },
     { key: 'label', label: 'Label', type: 'text' },
   ],
-  initial: { tone: 'ok', hue: 'none', size: 'sm', variant: 'pill', dot: false, label: 'Healthy' },
+  initial: { tone: 'ok', hue: 'none', size: 'sm', variant: 'pill', dot: false, icon: false, label: 'Healthy' },
   render: (a) => (
     <Badge
       tone={a.tone as 'ok'}
@@ -42,6 +44,7 @@ export const badge: ComponentDoc = {
       size={a.size as 'sm'}
       variant={a.variant as 'pill'}
       dot={!!a.dot}
+      icon={a.icon ? <CheckIcon /> : undefined}
     >
       {String(a.label)}
     </Badge>
@@ -55,6 +58,7 @@ export const badge: ComponentDoc = {
         size: a.size === 'sm' ? undefined : a.size,
         variant: a.variant === 'pill' ? undefined : a.variant,
         dot: a.dot,
+        icon: a.icon ? '{<CheckIcon />}' : undefined,
       },
       String(a.label),
     ),
@@ -144,6 +148,27 @@ export const badge: ComponentDoc = {
       ),
     },
     {
+      id: 'icon',
+      name: 'With an icon',
+      note: 'icon leads the text at 12px (10px at xs) and is hidden from screen readers, so the text still says it all.',
+      render: () => (
+        <Row>
+          <Badge tone="ok" icon={<CheckIcon />}>
+            Passed
+          </Badge>
+          <Badge tone="info" icon={<RefreshIcon />}>
+            Syncing
+          </Badge>
+          <Badge tone="warn" icon={<BellIcon />}>
+            3 alerts
+          </Badge>
+          <Badge icon={<ShieldIcon />} size="xs">
+            Private
+          </Badge>
+        </Row>
+      ),
+    },
+    {
       id: 'counts',
       name: 'Counts',
       render: () => (
@@ -229,6 +254,7 @@ const TONE = { up: 'ok', slow: 'warn', down: 'loss' } as const;
     'Hue is for colors with no meaning (stores, categories). Do not use a hue to say "good" or "bad".',
     'Do not rely on color alone. The text should say the state ("Down"), not just be red; the dot is decoration.',
     'Use size="xs" in dense table cells, and variant="tag" for short uppercase labels.',
+    'icon is decoration (aria-hidden): it sizes an SVG child to 12px (10px at xs) and sits after the dot, so the label must still name the state.',
     'Badge takes ref, className and any span attribute. In forced colors the tag variant still draws an edge.',
   ],
 };

@@ -904,3 +904,125 @@ export function ChipGroup({ ref, label, scroll = false, className, children, onK
     </div>
   );
 }
+
+// --- ChipFilter ---------------------------------------------------------------------
+
+export interface ChipFilterOption<T extends string> {
+  /** The value onValueChange reports when this chip is picked. */
+  value: T;
+  /** The chip's text. */
+  label: string;
+  /** A count after the label, in the muted color: how many items the filter keeps. */
+  count?: number;
+  /** A leading icon (an SVG), decorative. */
+  icon?: ReactNode;
+}
+
+export interface ChipFilterProps<T extends string> extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'children' | 'defaultValue'> {
+  /** The radiogroup element. */
+  ref?: Ref<HTMLDivElement>;
+  /** The chosen option's value (controlled). */
+  value: T;
+  /** The chips, in order. An empty list renders an empty group. */
+  options: ChipFilterOption<T>[];
+  /** Called with the picked value on a click, the arrow keys, Home or End. */
+  onValueChange(value: T): void;
+  /** Names the group for screen readers: "Filter by status". */
+  label: string;
+  /** md: 32px chips (default), sm: 28px. Both reach 44px on touch screens. */
+  size?: 'sm' | 'md';
+  /** On phones (under 640px), one row that scrolls sideways inside itself instead of
+   *  wrapping. Default true. */
+  scroll?: boolean;
+}
+
+/** Single-choice filter chips (role="radiogroup"): one chip is always on, styled as a
+ *  pressed toggle Chip. One Tab stop; the arrow keys, Home and End pick and focus a chip
+ *  (mirrored in a right-to-left layout). For several filters at once, use Chips in a
+ *  ChipGroup. */
+export function ChipFilter<T extends string>({
+  ref,
+  value,
+  options,
+  onValueChange,
+  label,
+  size = 'md',
+  scroll = true,
+  className,
+  onKeyDown,
+  ...rest
+}: ChipFilterProps<T>) {
+  const groupRef = useRef<HTMLDivElement | null>(null);
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const selected = options.findIndex((o) => o.value === value);
+  const missing = options.length > 0 && selected < 0;
+  useEffect(() => {
+    if (missing) warnDev(`ChipFilter: value "${value}" is not among the options.`);
+  }, [missing, value]);
+  // With no chip on (a value outside the options), the first chip takes the Tab stop so
+  // the group stays reachable by keyboard.
+  const tabStop = selected >= 0 ? selected : 0;
+  const pick = (i: number) => {
+    const o = options[i];
+    if (!o) return;
+    onValueChange(o.value);
+    refs.current[i]?.focus();
+  };
+
+  return (
+    <div
+      {...rest}
+      ref={(node) => {
+        groupRef.current = node;
+        setRef(ref, node);
+      }}
+      role="radiogroup"
+      aria-label={label}
+      onKeyDown={(e) => {
+        onKeyDown?.(e);
+        if (e.defaultPrevented || !options.length) return;
+        const rtl = isRtl(groupRef.current);
+        const from = refs.current.findIndex((el) => el === document.activeElement);
+        const at = from >= 0 ? from : tabStop;
+        const last = options.length - 1;
+        let to = -1;
+        if (e.key === (rtl ? 'ArrowLeft' : 'ArrowRight') || e.key === 'ArrowDown') to = at >= last ? 0 : at + 1;
+        else if (e.key === (rtl ? 'ArrowRight' : 'ArrowLeft') || e.key === 'ArrowUp') to = at <= 0 ? last : at - 1;
+        else if (e.key === 'Home') to = 0;
+        else if (e.key === 'End') to = last;
+        if (to < 0) return;
+        e.preventDefault();
+        pick(to);
+      }}
+      className={cn(
+        'flex flex-wrap items-center gap-2',
+        scroll && 'max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:py-1 scrollbar-none',
+        className,
+      )}
+    >
+      {options.map((o, i) => {
+        const on = i === selected;
+        return (
+          <button
+            key={o.value}
+            ref={(el) => {
+              refs.current[i] = el;
+            }}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            data-state={on ? 'checked' : 'unchecked'}
+            tabIndex={i === tabStop ? 0 : -1}
+            onClick={() => pick(i)}
+            className={chipClass({ variant: 'toggle', pressed: on, size })}
+          >
+            {o.icon != null ? <span aria-hidden="true" className="inline-flex shrink-0">{o.icon}</span> : null}
+            {o.label}
+            {/* On the checked chip's accent tint, hi3 falls under 4.5:1 in light themes; hi2 holds it. */}
+            {o.count != null ? <span className={cn('tabular-nums', on ? 'text-th-hi2' : 'text-th-hi3')}>{o.count}</span> : null}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
