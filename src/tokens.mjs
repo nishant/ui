@@ -336,11 +336,15 @@ export const THEMES = /* @__PURE__ */ Object.fromEntries(
 
 export const DEFAULT_THEME = 'dark';
 
+// Shared by SCALE['font-sans'] and APPEARANCE.fonts.inter. A plain constant, not a SCALE lookup, so bundlers can
+// drop APPEARANCE from code that never uses it (theme.ts imports THEMES from here).
+const FONT_SANS = "'Inter Variable', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
+
 /** Everything that is not a color. Same in every theme. */
 export const SCALE = {
   // Inter Variable is self-hosted (fonts.css). Sites with their own display face
   // (mc's pixel font, trips' serif) set it locally and keep these for UI text.
-  'font-sans': "'Inter Variable', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
+  'font-sans': FONT_SANS,
   'font-mono': "ui-monospace, 'Cascadia Code', 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace",
 
   // Dense UI only (widget chrome, table meta, keyboard hints): never body text.
@@ -404,6 +408,10 @@ export const SCALE = {
   'z-toast': '60',
   'z-tooltip': '100',
 
+  // Dashboard grid gap and tile padding. Density "comfortable" widens both (APPEARANCE.densities).
+  'dash-gap': '0.625rem',
+  'dash-pad': '0.75rem',
+
   'page-max': '1120px',
   gutter: '16px',
   'tap-min': '44px',
@@ -422,4 +430,40 @@ export const SHADOWS = {
   card: '0 1px 2px color-mix(in srgb, var(--nish-scrim) 10%, transparent), 0 6px 20px -8px color-mix(in srgb, var(--nish-scrim) 22%, transparent)',
   pop: '0 4px 12px -2px color-mix(in srgb, var(--nish-scrim) 24%, transparent), 0 12px 32px -8px color-mix(in srgb, var(--nish-scrim) 30%, transparent)',
   modal: '0 24px 64px -16px color-mix(in srgb, var(--nish-scrim) 45%, transparent)',
+};
+
+/**
+ * Per-user appearance presets. scripts/build.mjs turns them into rules keyed on
+ * data-nish-* attributes on <html> (set by applyAppearance in src/appearance.ts), so
+ * no component carries a hex value and no <style> is injected. Accent presets never
+ * apply under the contrast theme; tools/contrast.mjs checks each preset on every
+ * other theme of its scheme.
+ */
+export const APPEARANCE = {
+  // Each preset is one Tailwind shade darker (light) or lighter (dark) than its first pick wherever that pick
+  // failed tools/contrast.mjs on a theme of its scheme (accent on its soft tints, the on-accent badge tint).
+  accents: {
+    theme: { label: 'Theme default' },
+    indigo: { label: 'Indigo', light: '#4338ca', dark: '#a5b4fc' },
+    sky: { label: 'Sky', light: '#075985', dark: '#7dd3fc' },
+    teal: { label: 'Teal', light: '#115e59', dark: '#5eead4' },
+    emerald: { label: 'Emerald', light: '#065f46', dark: '#6ee7b7' },
+    amber: { label: 'Amber', light: '#92400e', dark: '#fcd34d' },
+    rose: { label: 'Rose', light: '#9f1239', dark: '#fda4af' },
+    violet: { label: 'Violet', light: '#6d28d9', dark: '#c4b5fd' },
+  },
+  onAccent: { light: '#ffffff', dark: '#0a0b0f' },
+  // Inter ships in fonts.css; the others in the opt-in fonts-extra.css. System loads nothing.
+  fonts: {
+    inter: { label: 'Inter', stack: FONT_SANS }, // SCALE['font-sans']
+    geist: { label: 'Geist', stack: "'Geist Variable', ui-sans-serif, system-ui, sans-serif" },
+    plex: { label: 'IBM Plex Sans', stack: "'IBM Plex Sans Variable', ui-sans-serif, system-ui, sans-serif" },
+    manrope: { label: 'Manrope', stack: "'Manrope Variable', ui-sans-serif, system-ui, sans-serif" },
+    serif: { label: 'Source Serif', stack: "'Source Serif 4 Variable', ui-serif, Georgia, serif" },
+    mono: { label: 'JetBrains Mono', stack: "'JetBrains Mono Variable', ui-monospace, monospace" },
+    system: { label: 'System', stack: "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" },
+  },
+  // Default is 16px so touch inputs stay at 16px and phones do not zoom on focus.
+  textSizes: { sm: { label: 'Small', px: 15 }, md: { label: 'Default', px: 16 }, lg: { label: 'Large', px: 17 } },
+  densities: { compact: { label: 'Compact', gap: '0.625rem', pad: '0.75rem' }, comfortable: { label: 'Comfortable', gap: '1rem', pad: '1rem' } },
 };

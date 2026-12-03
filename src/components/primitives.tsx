@@ -376,6 +376,9 @@ export interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
   /** A leading 6px status dot in the tone's fill (or the hue). Pair it with text that
    *  says the state; the dot itself is hidden from screen readers. */
   dot?: boolean;
+  /** A leading icon (an SVG), after the dot and before the text: 12px, 10px at xs.
+   *  Decorative, so it is hidden from screen readers; the text must still say it all. */
+  icon?: ReactNode;
 }
 
 /** A small status pill: counts, states, tags. */
@@ -385,6 +388,7 @@ export function Badge({
   size = 'sm',
   variant = 'pill',
   dot = false,
+  icon,
   className,
   children,
   ref,
@@ -394,6 +398,11 @@ export function Badge({
     <span ref={ref} className={badgeClass({ tone, hue, size, variant, className })} {...rest}>
       {dot ? (
         <span aria-hidden="true" className={cn('inline-block size-1.5 shrink-0 rounded-full', hue ? DOT_HUE[hue] : DOT_TONE[tone])} />
+      ) : null}
+      {icon != null && icon !== false ? (
+        <span aria-hidden="true" className={cn('inline-flex shrink-0', size === 'xs' ? '[&>svg]:size-2.5' : '[&>svg]:size-3')}>
+          {icon}
+        </span>
       ) : null}
       {children}
     </span>

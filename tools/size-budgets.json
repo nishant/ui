@@ -1,6 +1,6 @@
 {
-  "comment": "Gzip KB of an esbuild bundle (minified, react/react-dom/jsx-runtime external, dynamic import() left out = entry plus static imports) of the import, built from dist/esm. 3.0: the fleet names (SystemCanvas, Inbox, ServiceTokensSection) are measured from their own subpaths (nish-ui/system-canvas, nish-ui/inbox, nish-ui/service-tokens) and are off the root; each component carries only its own default strings (useStrings with groups) instead of all of them; the Toaster loads its cards lazily (components/toast-card.js, listed in AppShell mustNotInclude); the AppShell target of 34 is met (33.6 gz). The everything-from-. row is measured plus 0.5 so growth fails CI. It is not 100: the rest is the general components. What 100 KB would take, from the 3.0 spec: flow 5.4, split 5.0, forms extras 5.1, charts 4.8, Calendar+DatePicker 4.4, VirtualList+VirtualTable 4.2 KB off the root. mustNotInclude fails the row when a module that must stay lazy is in the initial bundle. Other rows are measured plus 0.2 rounded up to 0.1 where 3.0 shrank them, and unchanged elsewhere.",
-  "tarballMaxBytes": 2621440,
+  "comment": "Gzip KB of an esbuild bundle (minified, react/react-dom/jsx-runtime external, dynamic import() left out = entry plus static imports) of the import, built from dist/esm. 3.0: the fleet names (SystemCanvas, Inbox, ServiceTokensSection) are measured from their own subpaths (nish-ui/system-canvas, nish-ui/inbox, nish-ui/service-tokens) and are off the root; each component carries only its own default strings (useStrings with groups) instead of all of them; the Toaster loads its cards lazily (components/toast-card.js, listed in AppShell mustNotInclude); the AppShell target of 34 is met (33.6 gz). The everything-from-. row is measured plus 0.5 so growth fails CI. It is not 100: the rest is the general components. What 100 KB would take, from the 3.0 spec: flow 5.4, split 5.0, forms extras 5.1, charts 4.8, Calendar+DatePicker 4.4, VirtualList+VirtualTable 4.2 KB off the root. mustNotInclude fails the row when a module that must stay lazy is in the initial bundle. Other rows are measured plus 0.2 rounded up to 0.1 where 3.0 shrank them, and unchanged elsewhere. 3.5.0: the dashboard kit (Tile, DashGrid, KpiStrip, Delta, DashEditGrid, ChipFilter, AppearanceFields, the layout helpers, niceTicks, the appearance tokens) joins the root, so everything-from-. is raised to the new measured 137.9 plus 0.5; the new rows are measured plus 0.2 rounded up to 0.1. tarballMaxBytes is 2.9 MB (2.76 MB measured) because the opt-in fonts-extra.css self-hosts five Latin variable faces and their licenses (about 0.35 MB).",
+  "tarballMaxBytes": 3040870,
   "imports": [
     {
       "name": "cn",
@@ -190,10 +190,40 @@
       "maxKB": 1.2
     },
     {
+      "name": "Tile",
+      "from": "nish-ui",
+      "import": "Tile",
+      "maxKB": 10.5
+    },
+    {
+      "name": "KpiStrip",
+      "from": "nish-ui",
+      "import": "KpiStrip",
+      "maxKB": 12.1
+    },
+    {
+      "name": "DashEditGrid",
+      "from": "nish-ui",
+      "import": "DashEditGrid",
+      "maxKB": 20
+    },
+    {
+      "name": "ChipFilter",
+      "from": "nish-ui",
+      "import": "ChipFilter",
+      "maxKB": 10.3
+    },
+    {
+      "name": "AppearanceFields",
+      "from": "nish-ui",
+      "import": "AppearanceFields",
+      "maxKB": 17.3
+    },
+    {
       "name": "everything from .",
       "from": "nish-ui",
       "import": "*",
-      "maxKB": 131.8
+      "maxKB": 138.5
     },
     {
       "name": "nish-ui/theme",

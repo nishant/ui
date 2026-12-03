@@ -33,14 +33,16 @@ export const disclosure: ComponentDoc = {
   controls: [
     { key: 'summary', label: 'Summary', type: 'text' },
     { key: 'variant', label: 'Variant', type: 'select', options: ['plain', 'card'] },
+    { key: 'size', label: 'Size', type: 'select', options: ['md', 'sm'] },
     { key: 'defaultOpen', label: 'Default open', type: 'boolean' },
   ],
-  initial: { summary: 'How is the score computed?', variant: 'card', defaultOpen: true },
+  initial: { summary: 'How is the score computed?', variant: 'card', size: 'md', defaultOpen: true },
   render: (a) => (
     <Disclosure
       key={String(a.defaultOpen)}
       summary={String(a.summary)}
       variant={a.variant as 'card'}
+      size={a.size === 'sm' ? 'sm' : 'md'}
       defaultOpen={!!a.defaultOpen}
       className="w-full max-w-md"
     >
@@ -50,7 +52,12 @@ export const disclosure: ComponentDoc = {
   code: (a) =>
     jsx(
       'Disclosure',
-      { summary: a.summary, variant: a.variant === 'plain' ? undefined : a.variant, defaultOpen: a.defaultOpen || undefined },
+      {
+        summary: a.summary,
+        variant: a.variant === 'plain' ? undefined : a.variant,
+        size: a.size === 'md' ? undefined : a.size,
+        defaultOpen: a.defaultOpen || undefined,
+      },
       '…',
     ),
   html: {
@@ -97,6 +104,24 @@ export const disclosure: ComponentDoc = {
         </div>
       ),
     },
+    {
+      id: 'small',
+      name: 'Small',
+      note: 'size="sm": a quiet 12px summary and body for detail inside a dense tile. It still reaches 44px on touch screens.',
+      render: () => (
+        <Card className="w-full max-w-md">
+          <p className="text-sm font-semibold text-th-hi">Nightly build</p>
+          <p className="mt-0.5 text-xs text-th-hi3">Finished in 4 min 12 s</p>
+          <Disclosure summary="3 steps ran" size="sm" className="mt-1">
+            <ul className="grid gap-0.5 text-th-hi3">
+              <li>Install: 48 s</li>
+              <li>Test: 2 min 51 s</li>
+              <li>Upload: 33 s</li>
+            </ul>
+          </Disclosure>
+        </Card>
+      ),
+    },
     { id: 'controlled', name: 'Controlled', render: () => <Controlled /> },
     {
       id: 'in-card',
@@ -121,5 +146,6 @@ export const disclosure: ComponentDoc = {
     'For secondary detail people may want, not for primary content: collapsed text is easy to miss.',
     'The summary should say what opens ("Show 3 older checks"), not just "More".',
     'For a whole-page FAQ, stack card disclosures with gap-2.',
+    'Use size="sm" for secondary detail inside a dense card or tile (steps, raw output); keep the default size for page-level sections.',
   ],
 };

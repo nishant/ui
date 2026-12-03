@@ -106,3 +106,12 @@ export function checkTheme(colors) {
   }
   return out;
 }
+
+/** The pairs an accent preset changes: accent text on bg, surface and elevated, on-accent on the accent fill and its
+ *  tint, and accent text on its own soft tints. */
+const isAccentPair = (r) => r.fg === 'accent' || r.fg === 'on-accent';
+
+/** Every accent and on-accent pair of one theme with an appearance preset's colors swapped in. */
+export function checkAccentPreset(colors, accent, onAccent) {
+  return checkTheme({ ...colors, accent, 'on-accent': onAccent }).filter(isAccentPair);
+}

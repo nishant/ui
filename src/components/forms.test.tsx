@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Checkbox, Chip, ChipGroup, Field, FieldGroup, SearchInput, Switch, Textarea, chipClass } from './forms';
+import { Checkbox, Chip, ChipFilter, ChipGroup, Field, FieldGroup, SearchInput, Switch, Textarea, chipClass } from './forms';
 import { chipClass as chipClassPure } from './forms-classes';
 import { Input, Select } from './primitives';
 import { NishProvider } from './provider';
@@ -1043,5 +1043,183 @@ describe('server rendering', () => {
     const label = container.querySelector('label#s-label') as HTMLLabelElement;
     expect(label).not.toBeNull();
     expect(label.htmlFor).toBe('s');
+  });
+});
+
+describe('ChipFilter', () => {
+  type V = 'all' | 'open' | 'done';
+  const OPTIONS = [
+    { value: 'all' as const, label: 'All', count: 12 },
+    { value: 'open' as const, label: 'Open', count: 5, icon: <svg data-testid="ic" /> },
+    { value: 'done' as const, label: 'Done', count: 7 },
+  ];
+  function Harness({ onValueChange, initial = 'all' }: { onValueChange?: (v: V) => void; initial?: V }) {
+    const [value, setValue] = useState<V>(initial);
+    return (
+      <ChipFilter
+        label="Filter orders"
+        value={value}
+        options={OPTIONS}
+        onValueChange={(v) => {
+          setValue(v);
+          onValueChange?.(v);
+        }}
+      />
+    );
+  }
+  const radios = () => screen.getAllByRole('radio');
+
+  it('is a labelled radiogroup of radio chips with aria-checked', () => {
+    render(<Harness initial="open" />);
+    const group = screen.getByRole('radiogroup', { name: 'Filter orders' });
+    expect(group.tagName).toBe('DIV');
+    expect(radios().map((r) => r.getAttribute('aria-checked'))).toEqual(['false', 'true', 'false']);
+    expect(radios().every((r) => r.tagName === 'BUTTON' && r.getAttribute('type') === 'button')).toBe(true);
+    expect(radios()[1].getAttribute('aria-pressed')).toBeNull();
+  });
+
+  it('styles each chip exactly as a pressed or unpressed toggle Chip of its size', () => {
+    const { rerender } = render(<ChipFilter label="f" value="open" options={OPTIONS} onValueChange={() => {}} />);
+    expect(radios()[1].className).toBe(chipClass({ pressed: true, size: 'md' }));
+    expect(radios()[0].className).toBe(chipClass({ pressed: false, size: 'md' }));
+    rerender(<ChipFilter label="f" value="open" options={OPTIONS} onValueChange={() => {}} size="sm" />);
+    expect(radios()[1].className).toBe(chipClass({ pressed: true, size: 'sm' }));
+    expect(radios()[2].className).toBe(chipClass({ size: 'sm' }));
+  });
+
+  it('shows the count as muted tabular numbers and the icon leading and hidden', () => {
+    render(<Harness />);
+    const count = screen.getByText('5');
+    expect(count.className).toContain('tabular-nums');
+    expect(count.className).toContain('text-th-hi3');
+    expect(screen.getByText('12').className).toContain('text-th-hi2');
+    const icon = screen.getByTestId('ic').parentElement!;
+    expect(icon.getAttribute('aria-hidden')).toBe('true');
+    expect(radios()[1].firstElementChild).toBe(icon);
+    expect(radios()[1].textContent).toBe('Open5');
+  });
+
+  it('keeps one Tab stop on the checked chip', () => {
+    render(<Harness initial="done" />);
+    expect(radios().map((r) => r.tabIndex)).toEqual([-1, -1, 0]);
+  });
+
+  it('calls onValueChange on a click and moves the Tab stop', () => {
+    const fn = vi.fn();
+    render(<Harness onValueChange={fn} />);
+    fireEvent.click(radios()[2]);
+    expect(fn).toHaveBeenCalledWith('done');
+    expect(radios()[2].getAttribute('aria-checked')).toBe('true');
+    expect(radios().map((r) => r.tabIndex)).toEqual([-1, -1, 0]);
+  });
+
+  it('arrow keys select and focus the next or previous chip, wrapping', () => {
+    const fn = vi.fn();
+    render(<Harness onValueChange={fn} />);
+    radios()[0].focus();
+    fireEvent.keyDown(radios()[0], { key: 'ArrowRight' });
+    expect(fn).toHaveBeenLastCalledWith('open');
+    expect(document.activeElement).toBe(radios()[1]);
+    fireEvent.keyDown(radios()[1], { key: 'ArrowDown' });
+    expect(fn).toHaveBeenLastCalledWith('done');
+    expect(document.activeElement).toBe(radios()[2]);
+    fireEvent.keyDown(radios()[2], { key: 'ArrowRight' });
+    expect(fn).toHaveBeenLastCalledWith('all');
+    expect(document.activeElement).toBe(radios()[0]);
+    fireEvent.keyDown(radios()[0], { key: 'ArrowLeft' });
+    expect(fn).toHaveBeenLastCalledWith('done');
+    expect(document.activeElement).toBe(radios()[2]);
+    fireEvent.keyDown(radios()[2], { key: 'ArrowUp' });
+    expect(fn).toHaveBeenLastCalledWith('open');
+    expect(document.activeElement).toBe(radios()[1]);
+    expect(radios()[1].getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('Home and End select and focus the first and last chip', () => {
+    const fn = vi.fn();
+    render(<Harness onValueChange={fn} initial="open" />);
+    radios()[1].focus();
+    fireEvent.keyDown(radios()[1], { key: 'End' });
+    expect(fn).toHaveBeenLastCalledWith('done');
+    expect(document.activeElement).toBe(radios()[2]);
+    fireEvent.keyDown(radios()[2], { key: 'Home' });
+    expect(fn).toHaveBeenLastCalledWith('all');
+    expect(document.activeElement).toBe(radios()[0]);
+  });
+
+  it('mirrors the left and right arrows in a right-to-left layout', () => {
+    rtl.on = true;
+    const fn = vi.fn();
+    render(<Harness onValueChange={fn} />);
+    radios()[0].focus();
+    fireEvent.keyDown(radios()[0], { key: 'ArrowLeft' });
+    expect(fn).toHaveBeenLastCalledWith('open');
+    expect(document.activeElement).toBe(radios()[1]);
+    fireEvent.keyDown(radios()[1], { key: 'ArrowRight' });
+    expect(fn).toHaveBeenLastCalledWith('all');
+    expect(document.activeElement).toBe(radios()[0]);
+    fireEvent.keyDown(radios()[0], { key: 'ArrowDown' });
+    expect(fn).toHaveBeenLastCalledWith('open');
+  });
+
+  it('ignores other keys and leaves a key the caller handled alone', () => {
+    const fn = vi.fn();
+    render(
+      <ChipFilter
+        label="f"
+        value="all"
+        options={OPTIONS}
+        onValueChange={fn}
+        onKeyDown={(e) => {
+          if (e.key === 'End') e.preventDefault();
+        }}
+      />,
+    );
+    radios()[0].focus();
+    fireEvent.keyDown(radios()[0], { key: 'a' });
+    fireEvent.keyDown(radios()[0], { key: 'End' });
+    expect(fn).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(radios()[0]);
+  });
+
+  it('forwards ref, merges className and rest, and scrolls on phones by default', () => {
+    const ref = { current: null as HTMLDivElement | null };
+    const { rerender } = render(
+      <ChipFilter ref={ref} label="f" value="all" options={OPTIONS} onValueChange={() => {}} className="mine" data-k="v" />,
+    );
+    const group = screen.getByRole('radiogroup');
+    expect(ref.current).toBe(group);
+    expect(group.className).toContain('mine');
+    expect(group.className).toContain('flex');
+    expect(group.className).toContain('max-sm:overflow-x-auto');
+    expect(group.getAttribute('data-k')).toBe('v');
+    rerender(<ChipFilter label="f" value="all" options={OPTIONS} onValueChange={() => {}} scroll={false} />);
+    expect(screen.getByRole('radiogroup').className).not.toContain('max-sm:overflow-x-auto');
+  });
+
+  it('renders an empty group with no options and does not warn', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    render(<ChipFilter label="Nothing" value="x" options={[]} onValueChange={() => {}} />);
+    const group = screen.getByRole('radiogroup', { name: 'Nothing' });
+    expect(group.children).toHaveLength(0);
+    fireEvent.keyDown(group, { key: 'Home' });
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it('warns in development when value is not among the options, keeping the first chip reachable', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    render(<ChipFilter label="f" value={'gone' as V} options={OPTIONS} onValueChange={() => {}} />);
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('ChipFilter: value "gone"'));
+    expect(radios().map((r) => r.tabIndex)).toEqual([0, -1, -1]);
+    expect(radios().every((r) => r.getAttribute('aria-checked') === 'false')).toBe(true);
+    warn.mockRestore();
+  });
+
+  it('renders to a string on the server', async () => {
+    const { renderToString } = await import('react-dom/server');
+    const html = renderToString(<ChipFilter label="f" value="open" options={OPTIONS} onValueChange={() => {}} />);
+    expect(html).toContain('role="radiogroup"');
+    expect(html).toContain('aria-checked="true"');
   });
 });

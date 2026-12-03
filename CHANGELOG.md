@@ -4,6 +4,25 @@ Every release of `@nish/ui`, newest first. Versions follow semver. Before 1.0, a
 bump (0.x.0) could require apps to change code. From 1.0.0, a major means app code must change,
 a minor adds, and a patch fixes.
 
+## [3.5.0] - 2026-12-03
+
+### Added
+
+- Dashboard components `Tile` (a hairline card with a title, icon, meta, an action and an optional "Open" link or button; `span` sets its width in a grid: `s`, `m`, `l`, `xl` or `full`; `flush` for lists), `DashGrid` (1 column on phones, 6 from `md`, 12 from `xl`, dense flow), `KpiStrip` (one hairline strip of headline figures with deltas, sparklines from 640px, and optional links or buttons per cell) and `Delta` (a signed change with an arrow and a screen-reader word; `invert` when down is good), plus `tileClass`, `dashGridClass` and the types `TileSpan` and `KpiItem`. Docs pages at https://design.nish.software/#/components/tile and https://design.nish.software/#/components/kpi-strip.
+- `DashEditGrid` and `DashEditControls`: a widget grid that the user can reorder by dragging or with arrow buttons, hide widgets from, and show them again from an "Add a widget" drawer, with moves announced to screen readers. The layout is plain data (`DashLayout`: `order` and `hidden`) that the app stores; `resolveLayout`, `moveInLayout`, `dropInLayout`, `hideInLayout` and `showInLayout` are the pure helpers behind it. Types `DashWidget`, `DashLayout` and `DashCatalogItem`. Docs page at https://design.nish.software/#/components/dash-edit.
+- `ChipFilter`: a single-choice filter row of chips (a radio group with one Tab stop and arrow, Home and End keys), with optional counts and icons, `size` and horizontal `scroll`.
+- `Badge` `icon` (a leading icon after the dot), `ListRow` `iconTile` (the icon in a small rounded tile) and `divider` (a hairline between stacked rows), and `Disclosure` `size="sm"` (a quiet 12px summary for dense panels).
+- `LineChart` `nice`: round y axis ticks (1, 2 or 5 times a power of ten) that span the data and the baseline, and `niceTicks(min, max, count)`, the same rounding for other axes.
+- Appearance settings: `APPEARANCE` (accent presets, fonts, text sizes and densities, also in `nish-ui/tokens`), `applyAppearance` (sets `data-nish-accent`, `data-nish-font`, `data-nish-text`, `data-nish-density` and `data-nish-mono-numbers` on `<html>`; the generated rules in `tokens.css` do the rest, with no injected style), `normalizeAppearance`, `DEFAULT_APPEARANCE`, the types `AppearancePrefs`, `AccentId`, `FontId`, `TextSizeId` and `DensityId`, and `AppearanceFields`, the pickers for all of them. Accent presets never apply under the `contrast` theme. Docs page at https://design.nish.software/#/components/appearance.
+- `nish-ui/fonts-extra.css`: opt-in, self-hosted Latin variable faces for Geist, IBM Plex Sans, Manrope, Source Serif 4 and JetBrains Mono (OFL, licenses in `dist/fonts`). A browser downloads a face only when it is chosen. They are not in `dist/files.json`.
+- Tokens `--nish-dash-gap` and `--nish-dash-pad` (`SCALE` `dash-gap` and `dash-pad`), the dashboard grid gap and tile padding; density "comfortable" widens both.
+- `NishStrings` keys for the dashboard, edit mode and appearance text (`tileOpen`, `kpiTrend`, `deltaUp`, `deltaDown`, `deltaFlat`, the `dash*` keys and the `appearance*` keys), so it can be translated.
+
+### Changed
+
+- The light accent presets Sky, Teal, Emerald, Amber and Rose and the dark Indigo preset are one Tailwind shade darker (light) or lighter (dark) than first drafted, so every preset passes the contrast check on every theme of its scheme.
+- Internal: size budgets for the new components; the root bundle budget is raised to the new measured size plus 0.5 KB, the tarball budget to 2.9 MB for the extra fonts, and the docs site's /components/button route budget to 260 KB gzip.
+
 ## [3.4.0] - 2026-12-03
 
 ### Added

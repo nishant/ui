@@ -8,7 +8,7 @@ import { basename, dirname, join, relative, resolve as resolvePath } from 'node:
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { execSync } from 'node:child_process';
 import vm from 'node:vm';
-import { COLOR_ROLES, DEFAULT_THEME, HUE_ROLES, SCALE, SHADOWS, SOFT_ROLES, THEMES } from '../src/tokens.mjs';
+import { APPEARANCE, COLOR_ROLES, DEFAULT_THEME, HUE_ROLES, SCALE, SHADOWS, SOFT_ROLES, THEMES } from '../src/tokens.mjs';
 import { TH_COLORS } from '../src/th-colors.mjs';
 import { buildComponentsCss } from './build-components.mjs';
 
@@ -74,7 +74,11 @@ for (const [name, t] of Object.entries(THEMES)) {
   if (name === DEFAULT_THEME) continue;
   parts.push(`[data-theme='${name}'] {\n${colorBlock(t)}\n}\n`);
 }
+parts.push(appearanceCss());
 const tokensCss = parts.join('\n');
+if (!tokensCss.includes(`:root[data-scheme='light'][data-nish-accent='indigo']:not([data-theme='contrast']) { --nish-accent: ${APPEARANCE.accents.indigo.light};`)) {
+  throw new Error('tokens.css is missing the appearance accent rules');
+}
 writeFileSync(join(dist, 'tokens.css'), tokensCss);
 
 // --- fonts, base, nish.css (everything a static page links) -------------------
@@ -92,6 +96,39 @@ for (const f of ['inter-latin-wght-normal.woff2', 'inter-latin-ext-wght-normal.w
   fontsCss = fontsCss.replaceAll(ref, `./fonts/${hashed}`);
   fontFiles.push(`fonts/${hashed}`);
 }
+// fonts-extra.css: the appearance picker's optional faces, opt-in (@nish/ui/fonts-extra.css). Hashed like Inter,
+// each license copied next to its file, and kept out of files.json static (static sites do not vendor them).
+const EXTRA_FONTS = [
+  ['geist', 'geist-latin-wght-normal.woff2', 'Geist'],
+  ['ibm-plex-sans', 'ibm-plex-sans-latin-wght-normal.woff2', 'IBM-Plex-Sans'],
+  ['manrope', 'manrope-latin-wght-normal.woff2', 'Manrope'],
+  ['source-serif-4', 'source-serif-4-latin-wght-normal.woff2', 'Source-Serif-4'],
+  ['jetbrains-mono', 'jetbrains-mono-latin-wght-normal.woff2', 'JetBrains-Mono'],
+];
+let fontsExtraCss = readFileSync(join(src, 'css/fonts-extra.css'), 'utf8');
+for (const [pkg, f, name] of EXTRA_FONTS) {
+  const pkgDir = join(root, 'node_modules/@fontsource-variable', pkg);
+  const file = join(pkgDir, 'files', f);
+  if (!existsSync(file)) throw new Error(`fonts-extra: missing font file ${relative(root, file)} (run npm ci)`);
+  const buf = readFileSync(file);
+  const hashed = f.replace(/\.woff2$/, `.${createHash('sha256').update(buf).digest('hex').slice(0, 8)}.woff2`);
+  writeFileSync(join(dist, 'fonts', hashed), buf);
+  const ref = `./fonts/${f}`;
+  if (!fontsExtraCss.includes(ref)) throw new Error(`src/css/fonts-extra.css does not reference ${ref}`);
+  fontsExtraCss = fontsExtraCss.replaceAll(ref, `./fonts/${hashed}`);
+  copyFileSync(join(pkgDir, 'LICENSE'), join(dist, `fonts/LICENSE-${name}.txt`));
+}
+// Every family APPEARANCE.fonts names (other than Inter and the system stack) has a face here.
+for (const [id, { stack }] of Object.entries(APPEARANCE.fonts)) {
+  if (id === 'inter' || id === 'system') continue;
+  const family = stack.split(',')[0].trim();
+  if (!fontsExtraCss.includes(`font-family: ${family};`)) throw new Error(`src/css/fonts-extra.css has no @font-face for ${family} (APPEARANCE.fonts.${id})`);
+}
+// Every url() resolves to a file the build wrote.
+for (const [, ref] of fontsExtraCss.matchAll(/url\('\.\/([^']+)'\)/g)) {
+  if (!existsSync(join(dist, ref))) throw new Error(`dist/fonts-extra.css references ${ref}, which does not exist`);
+}
+writeFileSync(join(dist, 'fonts-extra.css'), fontsExtraCss);
 const baseCss = readFileSync(join(src, 'css/base.css'), 'utf8');
 writeFileSync(join(dist, 'fonts.css'), fontsCss);
 writeFileSync(join(dist, 'base.css'), baseCss);
@@ -216,6 +253,37 @@ writeFileSync(
 );
 
 console.log('built dist/');
+
+/** The appearance rules appended to tokens.css: accent presets per scheme (never under the contrast theme), fonts,
+ *  text sizes, density, monospace numbers, and the swatch and sample classes AppearanceFields uses. They key on the
+ *  data-nish-* attributes applyAppearance sets on <html>, so they work under any CSP and no component holds a hex. */
+function appearanceCss() {
+  const out = ['/* Appearance presets (APPEARANCE in src/tokens.mjs), switched by data-nish-* attributes on <html>. */'];
+  const accents = Object.entries(APPEARANCE.accents).filter(([id]) => id !== 'theme');
+  for (const [id, a] of accents) {
+    for (const scheme of ['light', 'dark']) {
+      out.push(
+        `:root[data-scheme='${scheme}'][data-nish-accent='${id}']:not([data-theme='contrast']) { --nish-accent: ${a[scheme]}; --nish-on-accent: ${APPEARANCE.onAccent[scheme]}; }`,
+      );
+    }
+  }
+  for (const [id, f] of Object.entries(APPEARANCE.fonts)) {
+    if (id !== 'inter') out.push(`:root[data-nish-font='${id}'] { --nish-font-sans: ${f.stack}; }`);
+  }
+  for (const [id, t] of Object.entries(APPEARANCE.textSizes)) {
+    if (id !== 'md') out.push(`:root[data-nish-text='${id}'] { font-size: ${t.px}px; }`);
+  }
+  for (const [id, d] of Object.entries(APPEARANCE.densities)) {
+    if (id !== 'compact') out.push(`:root[data-nish-density='${id}'] { --nish-dash-gap: ${d.gap}; --nish-dash-pad: ${d.pad}; }`);
+  }
+  out.push(':root[data-nish-mono-numbers] .tabular-nums { font-family: var(--nish-font-mono); }');
+  out.push(".nish-accent-swatch[data-accent='theme'] { background: var(--nish-accent); }");
+  for (const [id, a] of accents) {
+    out.push(`.nish-accent-swatch[data-accent='${id}'] { background: linear-gradient(135deg, ${a.light} 50%, ${a.dark} 50%); }`);
+  }
+  for (const [id, f] of Object.entries(APPEARANCE.fonts)) out.push(`.nish-font-sample[data-font='${id}'] { font-family: ${f.stack}; }`);
+  return out.join('\n') + '\n';
+}
 
 /** Preserved-modules ESM build of the bundler-facing entries into dist/esm/, mirroring src/.
  *
@@ -412,7 +480,7 @@ async function testTokensEntry() {
   const code = readFileSync(file, 'utf8');
   if (/^\s*import\s|\brequire\(/m.test(code)) throw new Error('dist/esm/tokens.mjs must not import anything');
   const mod = await import(pathToFileURL(file).href);
-  const want = ['THEMES', 'SCALE', 'COLOR_ROLES', 'SOFT_ROLES', 'HUE_ROLES', 'SHADOWS', 'DEFAULT_THEME'];
+  const want = ['THEMES', 'SCALE', 'COLOR_ROLES', 'SOFT_ROLES', 'HUE_ROLES', 'SHADOWS', 'DEFAULT_THEME', 'APPEARANCE'];
   const missing = want.filter((k) => mod[k] === undefined);
   if (missing.length) throw new Error(`dist/esm/tokens.mjs is missing ${missing.join(', ')}`);
   if (mod.THEMES[mod.DEFAULT_THEME]?.colors.bg !== THEMES[DEFAULT_THEME].colors.bg) throw new Error('dist/esm/tokens.mjs THEMES differ from src');

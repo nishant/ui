@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BarChart, LineChart, RangeBar } from './charts';
+import { niceTicks } from './charts-classes';
 import { NishProvider } from './provider';
 
 beforeEach(() => {
@@ -554,5 +555,62 @@ describe('server rendering', () => {
     expect(html).toContain('<table');
     expect(html).toContain('Range 0 to 1');
     expect(html).toContain('E: no data');
+  });
+});
+
+describe('niceTicks', () => {
+  it('rounds to a 1, 2 or 5 step and covers the range', () => {
+    expect(niceTicks(73.2, 89.7, 4)).toEqual({ ticks: [70, 75, 80, 85, 90], min: 70, max: 90, step: 5 });
+  });
+  it('steps by a fifth over 0 to 1 with five labels (2.5 is not a nice number)', () => {
+    const r = niceTicks(0, 1, 5);
+    expect(r.step).toBe(0.2);
+    expect(r.ticks).toEqual([0, 0.2, 0.4, 0.6, 0.8, 1]);
+  });
+  it('crosses zero on whole steps', () => {
+    const r = niceTicks(-12, 37, 4);
+    expect(r.step).toBe(20);
+    expect(r.ticks).toEqual([-20, 0, 20, 40]);
+    expect([r.min, r.max]).toEqual([-20, 40]);
+  });
+  it('widens equal ends before rounding', () => {
+    const r = niceTicks(5, 5, 4);
+    expect(r.min).toBeLessThan(5);
+    expect(r.max).toBeGreaterThan(5);
+    expect(r.ticks.length).toBeGreaterThanOrEqual(2);
+    const z = niceTicks(0, 0, 4);
+    expect(z.min).toBeLessThan(0);
+    expect(z.max).toBeGreaterThan(0);
+  });
+  it('leaves no float noise on tiny steps', () => {
+    const r = niceTicks(0.0011, 0.0019, 4);
+    expect(r.step).toBe(0.0005);
+    expect(r.ticks).toEqual([0.001, 0.0015, 0.002]);
+    for (const v of r.ticks) expect(String(v).length).toBeLessThanOrEqual(6);
+  });
+  it('throws a RangeError for non-finite input', () => {
+    expect(() => niceTicks(Number.NaN, 1, 4)).toThrow(RangeError);
+    expect(() => niceTicks(0, Number.POSITIVE_INFINITY, 4)).toThrow(RangeError);
+    expect(() => niceTicks(0, 1, Number.NaN)).toThrow(RangeError);
+  });
+});
+
+describe('LineChart nice', () => {
+  const yLabels = (c: HTMLElement) =>
+    [...c.querySelectorAll('svg text[dominant-baseline="middle"]')].map((t) => t.textContent);
+  const data = [{ x: 0, y: 73 }, { x: 1, y: 81 }, { x: 2, y: 90 }];
+  it('labels the y axis with round ticks from the data', () => {
+    const { container } = render(<LineChart label="Uptime" data={data} nice />);
+    expect(yLabels(container)).toEqual(['70', '75', '80', '85', '90']);
+  });
+  it('keeps the padded, evenly split axis without it', () => {
+    const { container } = render(<LineChart label="Uptime" data={data} />);
+    const labels = yLabels(container);
+    expect(labels).toHaveLength(4);
+    expect(labels).not.toEqual(['70', '75', '80', '85', '90']);
+  });
+  it('takes the baseline into the round range', () => {
+    const { container } = render(<LineChart label="Uptime" data={data} baseline={60} nice />);
+    expect(yLabels(container)).toEqual(['60', '80', '100']);
   });
 });

@@ -389,6 +389,38 @@ describe('Disclosure', () => {
     expect(ref.current?.className).toContain('mine');
     expect(ref.current?.className).toContain('rounded-xl');
   });
+
+  it('size="sm" gives a quiet 12px summary and body that keep the touch target', () => {
+    const { unmount } = render(<Disclosure summary="More" data-testid="d">Body</Disclosure>);
+    const mdSummary = screen.getByTestId('d').querySelector('summary')!.className.split(' ');
+    expect(mdSummary).toEqual(expect.arrayContaining(['text-sm', 'font-medium', 'text-th-hi']));
+    expect(screen.getByText('Body').className).toContain('text-sm');
+    unmount();
+    render(<Disclosure summary="More" size="sm" data-testid="d">Body</Disclosure>);
+    const summary = screen.getByTestId('d').querySelector('summary')!.className.split(' ');
+    expect(summary).toEqual(
+      expect.arrayContaining(['text-xs', 'font-normal', 'text-th-hi3', 'hover:text-th-hi2', 'min-h-8', 'pointer-coarse:min-h-11']),
+    );
+    expect(summary).not.toContain('text-sm');
+    expect(summary).not.toContain('font-medium');
+    const body = screen.getByText('Body').className.split(' ');
+    expect(body).toContain('text-xs');
+    expect(body).not.toContain('text-sm');
+  });
+
+  it('size="sm" still opens and closes', () => {
+    const onOpenChange = vi.fn();
+    render(<Disclosure summary="More" size="sm" onOpenChange={onOpenChange} data-testid="d">Body</Disclosure>);
+    const el = screen.getByTestId('d') as HTMLDetailsElement;
+    el.open = true;
+    fireEvent(el, new Event('toggle'));
+    expect(onOpenChange).toHaveBeenLastCalledWith(true);
+    expect(el.getAttribute('data-state')).toBe('open');
+    el.open = false;
+    fireEvent(el, new Event('toggle'));
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    expect(el.getAttribute('data-state')).toBe('closed');
+  });
 });
 
 describe('Kbd', () => {

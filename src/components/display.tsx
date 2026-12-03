@@ -626,6 +626,10 @@ export interface DisclosureProps extends Omit<ComponentPropsWithoutRef<'details'
   onOpenChange?: (open: boolean) => void;
   /** plain: a bare row (default). card: a bordered surface box. */
   variant?: 'plain' | 'card';
+  /** md: a 14px medium summary and 14px body (default). sm: a quiet 12px summary in the
+   *  muted color and a 12px body, for tool calls and long sections inside a dense tile.
+   *  Both keep a 44px target on touch screens. */
+  size?: 'sm' | 'md';
 }
 
 /** Show-more on native <details>/<summary>: keyboard and find-in-page work for free,
@@ -637,11 +641,13 @@ export function Disclosure({
   open,
   onOpenChange,
   variant = 'plain',
+  size = 'md',
   className,
   ref,
   ...rest
 }: DisclosureProps) {
   const card = variant === 'card';
+  const small = size === 'sm';
   const [inner, setInner] = useState(defaultOpen);
   const isOpen = open ?? inner;
   return (
@@ -676,8 +682,9 @@ export function Disclosure({
     >
       <summary
         className={cn(
-          'flex cursor-pointer list-none items-center gap-2 rounded-lg text-sm font-medium text-th-hi select-none',
-          '[&::-webkit-details-marker]:hidden hover:text-th-hi pointer-coarse:min-h-11',
+          'flex cursor-pointer list-none items-center gap-2 rounded-lg select-none',
+          '[&::-webkit-details-marker]:hidden pointer-coarse:min-h-11',
+          small ? 'min-h-8 text-xs font-normal text-th-hi3 hover:text-th-hi2' : 'text-sm font-medium text-th-hi hover:text-th-hi',
           card ? 'px-4 py-3' : 'py-1.5',
         )}
       >
@@ -687,7 +694,7 @@ export function Disclosure({
         />
         <span className="min-w-0 flex-1">{summary}</span>
       </summary>
-      <div className={cn('text-sm text-th-hi2', card ? 'border-t border-th-line px-4 py-3' : 'pb-2 ps-6 pt-1')}>
+      <div className={cn(small ? 'text-xs' : 'text-sm', 'text-th-hi2', card ?'border-t border-th-line px-4 py-3' : 'pb-2 ps-6 pt-1')}>
         {children}
       </div>
     </details>

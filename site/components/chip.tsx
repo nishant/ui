@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Card } from '../../src';
 import { Chip, ChipGroup, chipClass } from '../../src';
+import { ChipFilter } from '../../src/components/forms';
 import { jsx } from '../lib/jsx';
 import type { ComponentDoc } from './types';
 
-// --- Chip and ChipGroup --------------------------------------------------------------
+// --- Chip, ChipGroup and ChipFilter --------------------------------------------------
 
 const STATUSES = ['Saved', 'Applied', 'Interview', 'Offer', 'Rejected'];
 
@@ -20,6 +21,19 @@ function Filters({ size, scroll }: { size?: 'sm' | 'md'; scroll?: boolean }) {
       ))}
     </ChipGroup>
   );
+}
+
+const ORDER_FILTERS = [
+  { value: 'all', label: 'All', count: 48 },
+  { value: 'open', label: 'Open', count: 12 },
+  { value: 'shipped', label: 'Shipped', count: 27 },
+  { value: 'returned', label: 'Returned', count: 3 },
+  { value: 'cancelled', label: 'Cancelled', count: 6 },
+];
+
+function OrderFilter({ size }: { size?: 'sm' | 'md' }) {
+  const [value, setValue] = useState('open');
+  return <ChipFilter label="Filter orders by status" value={value} options={ORDER_FILTERS} onValueChange={setValue} size={size} />;
 }
 
 function Tags({ size }: { size?: 'sm' | 'md' }) {
@@ -43,10 +57,10 @@ function Tags({ size }: { size?: 'sm' | 'md' }) {
 export const chip: ComponentDoc = {
   id: 'chip',
   name: 'Chip',
-  exports: ['Chip', 'ChipGroup'],
+  exports: ['Chip', 'ChipGroup', 'ChipFilter'],
   api: { functions: ['chipClass'], interfaces: [] },
   summary:
-    'Small pills for multi-select filters (toggle, aria-pressed), quick suggestions (dashed, with a leading +) and removable tags. ChipGroup names and lays out a set of them.',
+    'Small pills for multi-select filters (toggle, aria-pressed), quick suggestions (dashed, with a leading +) and removable tags. ChipGroup names and lays out a set of them; ChipFilter is a single-choice row of chips (a radio group).',
   importLine: "import { Chip, ChipGroup } from '@nish/ui';",
   controls: [
     { key: 'variant', label: 'Variant', type: 'select', options: ['toggle', 'suggestion', 'tag'] },
@@ -123,6 +137,18 @@ export const chip: ComponentDoc = {
         </ChipGroup>
       ),
     },
+    {
+      id: 'filter',
+      name: 'Single-choice filter',
+      note: 'ChipFilter: one chip is always on (role="radiogroup"), with counts. One Tab stop; the arrow keys, Home and End pick. Scrolls sideways under 640px.',
+      wide: true,
+      render: () => (
+        <div className="grid w-full min-w-0 gap-3">
+          <OrderFilter />
+          <OrderFilter size="sm" />
+        </div>
+      ),
+    },
     { id: 'scroll', name: 'Scrolling row on phones', note: 'scroll: one row that scrolls sideways under 640px.', wide: true, render: () => <Filters scroll /> },
     {
       id: 'card',
@@ -161,7 +187,8 @@ export const chip: ComponentDoc = {
   ))}
 </ChipGroup>`,
   guidelines: [
-    'Chips are for multi-select filters and tags. For one choice among several, use Segmented.',
+    'Chips are for multi-select filters and tags. For one choice among several, use ChipFilter (a filter row with counts) or Segmented (a compact switch).',
+    'ChipFilter is a radio group: each chip is role="radio" with aria-checked, styled as a pressed or unpressed toggle Chip. It keeps one Tab stop, and the arrow keys, Home and End pick and focus a chip. Its value must be one of the options (a development warning says when it is not).',
     'Always wrap a set in ChipGroup with a label, so screen readers hear what the chips filter.',
     'Tags get their remove button name from removeLabel, or "Remove <text>" when the text is a string.',
     "ChipGroup moves focus between chips with the arrow keys, Home and End (mirrored in right-to-left layouts); every chip stays a Tab stop.",

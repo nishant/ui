@@ -22,6 +22,7 @@ export const COMPONENTS = [
   'Label',
   'Chip',
   'ChipGroup',
+  'ChipFilter',
   'Skeleton',
   'SkeletonLines',
   'SkeletonRows',
@@ -33,6 +34,12 @@ export const COMPONENTS = [
   'StatusDot',
   'Stat',
   'StatGrid',
+  'Tile',
+  'DashGrid',
+  'KpiStrip',
+  'Delta',
+  'DashEditGrid',
+  'DashEditControls',
   'Meter',
   'Sparkline',
   'Disclosure',
@@ -60,6 +67,7 @@ export const COMPONENTS = [
   'Tabs',
   'TabPanel',
   'ThemeToggle',
+  'AppearanceFields',
   'BottomNav',
   'MoreSheet',
   'NavRail',
@@ -151,9 +159,12 @@ const FUNCTIONS = [
   'openSheet', 'mountHeightVar', 'mountStuck', 'mountScrollspy', 'mountChecklist',
   'apiFetch', 'configureApi', 'useResource', 'useUrlState', 'useSaveStatus', 'usePhone', 'useNarrow', 'nishThemeInit', 'presetOptions', 'useServiceTokens',
   'useNishConfig', 'useNishStrings', 'layoutSystem', 'pickLayout', 'routeEdges',
+  'tileClass', 'dashGridClass', 'resolveLayout', 'moveInLayout', 'dropInLayout', 'hideInLayout', 'showInLayout', 'niceTicks',
+  'applyAppearance', 'normalizeAppearance',
 ];
 const INTERFACES = ['DateRange', 'VirtualListHandle', 'ScrollToIndexOptions', 'TreeNode', 'ThemeState', 'ToastItem', 'ToastOptions', 'SegmentedProps', 'SegmentedOption', 'TabItem', 'MountThemeToggleOptions', 'ChartTheme', 'ShowToastOptions', 'ConfirmDialogOptions', 'KeyValueItem', 'ChartLegendItem',
   'ApiFetchOptions', 'ApiConfig', 'UseResourceOptions', 'Resource', 'FilterBarProps', 'FilterSheetProps', 'UrlStateAdapter', 'SaveStatus', 'NishThemeInitOptions', 'ServiceTokensSectionProps', 'CanvasLayout', 'RoutedEdge',
+  'KpiItem', 'DashWidget', 'DashLayout', 'DashCatalogItem', 'AppearancePrefs', 'ChipFilterOption',
 ];
 
 const fromPackage = (node) => !node.getSourceFile().fileName.includes('/node_modules/');

@@ -90,6 +90,7 @@ export const cases: Record<string, Case> = {
       <AppShellSidebarBrand />
     </>
   ),
+  AppearanceFields: () => <ui.AppearanceFields value={ui.DEFAULT_APPEARANCE} onChange={noop} />,
   AsyncPanel: () => (
     <ui.AsyncPanel status="ready">
       <p>ready</p>
@@ -171,6 +172,17 @@ export const cases: Record<string, Case> = {
   PlayIcon: () => <ui.PlayIcon />,
   Checkbox: () => <ui.Checkbox label="Agree" defaultChecked />,
   Chip: () => <ui.Chip>chip</ui.Chip>,
+  ChipFilter: () => (
+    <ui.ChipFilter
+      label="Status"
+      value="a"
+      options={[
+        { value: 'a', label: 'A', count: 1 },
+        { value: 'b', label: 'B' },
+      ]}
+      onValueChange={noop}
+    />
+  ),
   ChipGroup: () => (
     <ui.ChipGroup label="Chips">
       <ui.Chip>a</ui.Chip>
@@ -197,8 +209,28 @@ export const cases: Record<string, Case> = {
     </ui.ContextMenu>
   ),
   CopyButton: () => <ui.CopyButton text="x" />,
+  DashEditControls: () => <ui.DashEditControls editing={false} onEditingChange={noop} onAdd={noop} />,
+  DashEditGrid: () => (
+    <ui.DashEditGrid
+      widgets={[
+        { id: 'a', title: 'Orders', render: () => <p>12</p> },
+        { id: 'b', title: 'Uptime', span: 'l', render: () => <p>99.9%</p> },
+      ]}
+      layout={{ order: ['b', 'a'], hidden: [] }}
+      onLayoutChange={noop}
+      editing
+      addOpen={false}
+      onAddOpenChange={noop}
+    />
+  ),
+  DashGrid: () => (
+    <ui.DashGrid>
+      <ui.Tile title="A">1</ui.Tile>
+    </ui.DashGrid>
+  ),
   DatePicker: () => <ui.DatePicker aria-label="Due" defaultValue="2026-01-15" locale="en-US" name="due" />,
   DateRangePicker: () => <ui.DateRangePicker aria-label="Trip" defaultValue={{ from: '2026-01-15', to: '2026-01-18' }} locale="en-US" name="trip" />,
+  Delta: () => <ui.Delta value={-2.5} suffix="%" />,
   Disclosure: () => <ui.Disclosure summary="More">hidden</ui.Disclosure>,
   Drawer: () => (
     <ui.Drawer open title="Drawer" onClose={noop}>
@@ -266,6 +298,15 @@ export const cases: Record<string, Case> = {
   Input: () => <ui.Input aria-label="x" />,
   Kbd: () => <ui.Kbd>K</ui.Kbd>,
   KeyValueList: () => <ui.KeyValueList items={[{ key: 'a', label: 'A', value: '1' }]} />,
+  KpiStrip: () => (
+    <ui.KpiStrip
+      label="Today"
+      items={[
+        { label: 'Orders', value: '128', delta: { value: 4 }, spark: [1, 3, 2, 4] },
+        { label: 'Errors', value: '3', tone: 'loss', href: '/errors' },
+      ]}
+    />
+  ),
   Label: () => <ui.Label>Label</ui.Label>,
   LayoutPresetIcon: () => <ui.LayoutPresetIcon node={split} />,
   LayoutPresetPicker: () => (
@@ -477,6 +518,11 @@ export const cases: Record<string, Case> = {
   ),
   ThemeToggle: () => <ui.ThemeToggle presets />,
   TickerText: () => <ui.TickerText text="Hello" />,
+  Tile: () => (
+    <ui.Tile title="Orders" meta="today" openHref="/orders" span="l">
+      128
+    </ui.Tile>
+  ),
   TimeField: () => <ui.TimeField aria-label="Start" defaultValue="09:30" locale="en-US" name="start" />,
   Toaster: () => <ui.Toaster />,
   Tooltip: () => (

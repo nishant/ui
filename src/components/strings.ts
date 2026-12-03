@@ -374,6 +374,60 @@ export interface NishStrings {
   accountMenu: string;
   /** SignInCard: the message for a failed sign-in (`?auth_error=`). Empty for `sso`, which shows nothing. */
   authError: (code: AuthErrorCode) => string;
+  /** Tile: the header link or button that opens the full view. */
+  tileOpen: string;
+  /** KpiStrip: accessible name of a figure's sparkline. */
+  kpiTrend: (label: string) => string;
+  /** Delta: spoken direction of a rise. */
+  deltaUp: string;
+  /** Delta: spoken direction of a fall. */
+  deltaDown: string;
+  /** Delta: spoken text for a zero change. */
+  deltaFlat: string;
+  /** DashEditControls: the button that starts edit mode. */
+  dashEditLayout: string;
+  /** DashEditControls: the button that ends edit mode. */
+  dashDone: string;
+  /** DashEditControls: the button that opens the add-widget drawer. */
+  dashAddWidget: string;
+  /** DashEditGrid: title of the add-widget drawer. */
+  dashAddTitle: string;
+  /** DashEditGrid: subtitle of the add-widget drawer. */
+  dashAddSubtitle: string;
+  /** DashEditGrid: hint shown above the grid in edit mode. */
+  dashEditHint: string;
+  /** DashEditGrid: the move-earlier arrow on a tile. */
+  dashMoveEarlier: (title: string) => string;
+  /** DashEditGrid: the move-later arrow on a tile. */
+  dashMoveLater: (title: string) => string;
+  /** DashEditGrid: the hide button on a tile. */
+  dashHide: (title: string) => string;
+  /** DashEditGrid: the button that puts a hidden widget back. */
+  dashShow: string;
+  /** DashEditGrid: tag on a hidden widget in the add-widget drawer. */
+  dashHidden: string;
+  /** DashEditGrid: live-region message after a tile moves. */
+  dashMoved: (title: string, position: number, total: number) => string;
+  /** DashEditGrid: add-widget drawer text when nothing is hidden or waiting. */
+  dashAllShown: string;
+  /** AppearanceFields: accent picker label. */
+  appearanceAccent: string;
+  /** AppearanceFields: accent picker hint. */
+  appearanceAccentHint: string;
+  /** AppearanceFields: font picker label. */
+  appearanceFont: string;
+  /** AppearanceFields: sample text shown in each font. */
+  appearanceFontSample: string;
+  /** AppearanceFields: text size picker label. */
+  appearanceTextSize: string;
+  /** AppearanceFields: density picker label. */
+  appearanceDensity: string;
+  /** AppearanceFields: density picker hint. */
+  appearanceDensityHint: string;
+  /** AppearanceFields: monospace numbers switch label. */
+  appearanceMonoNumbers: string;
+  /** AppearanceFields: monospace numbers switch hint. */
+  appearanceMonoNumbersHint: string;
 }
 
 /* Groups are module-level constants: `useStrings` memoizes on their identity, so never build one inside a
@@ -658,6 +712,41 @@ export const TIME_STRINGS = {
   invalidTime: 'Enter a valid time.',
 } satisfies Partial<NishStrings>;
 
+/** @internal Defaults for Tile, DashGrid, KpiStrip, Delta, DashEditGrid, DashEditControls. */
+export const DASH_STRINGS = {
+  tileOpen: 'Open',
+  kpiTrend: (label) => `${label} trend`,
+  deltaUp: 'up',
+  deltaDown: 'down',
+  deltaFlat: 'no change',
+  dashEditLayout: 'Edit layout',
+  dashDone: 'Done',
+  dashAddWidget: 'Add widget',
+  dashAddTitle: 'Add a widget',
+  dashAddSubtitle: 'Hidden widgets and widgets that are not available yet',
+  dashEditHint: 'Drag tiles to reorder them, or use the arrows. Sizes follow the screen.',
+  dashMoveEarlier: (title) => `Move ${title} earlier`,
+  dashMoveLater: (title) => `Move ${title} later`,
+  dashHide: (title) => `Hide ${title}`,
+  dashShow: 'Add',
+  dashHidden: 'Hidden',
+  dashMoved: (title, position, total) => `${title} moved to position ${position} of ${total}`,
+  dashAllShown: 'Every widget is on the dashboard.',
+} satisfies Partial<NishStrings>;
+
+/** @internal Defaults for AppearanceFields. */
+export const APPEARANCE_STRINGS = {
+  appearanceAccent: 'Accent color',
+  appearanceAccentHint: 'Buttons, links, selection and the first chart series.',
+  appearanceFont: 'Font',
+  appearanceFontSample: 'Aa 0123 $1,950.00',
+  appearanceTextSize: 'Text size',
+  appearanceDensity: 'Density',
+  appearanceDensityHint: 'Compact fits more on each screen.',
+  appearanceMonoNumbers: 'Monospace numbers',
+  appearanceMonoNumbersHint: 'Numbers line up in tables and headline figures.',
+} satisfies Partial<NishStrings>;
+
 const AUTH_ERRORS: Record<AuthErrorCode, string> = {
   state: 'That sign-in took too long or was opened in another tab. Try again.',
   denied: 'Sign-in was canceled.',
@@ -723,6 +812,8 @@ export const DEFAULT_STRINGS: NishStrings = /* @__PURE__ */ Object.assign(
   ACCORDION_STRINGS,
   TIME_STRINGS,
   AUTH_STRINGS,
+  DASH_STRINGS,
+  APPEARANCE_STRINGS,
 ) as NishStrings;
 
 /* Compile-time completeness check: a key of NishStrings that no group defines makes this record non-empty and
@@ -755,6 +846,8 @@ type AllGroups =
   & typeof SLIDER_STRINGS
   & typeof ACCORDION_STRINGS
   & typeof TIME_STRINGS
-  & typeof AUTH_STRINGS;
+  & typeof AUTH_STRINGS
+  & typeof DASH_STRINGS
+  & typeof APPEARANCE_STRINGS;
 const _complete: Record<Exclude<keyof NishStrings, keyof AllGroups>, never> = {};
 void _complete;

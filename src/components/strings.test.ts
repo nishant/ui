@@ -33,6 +33,18 @@ describe('string groups', () => {
     expect(S.DEFAULT_STRINGS.inboxHappened(3)).toBe('Happened 3 times');
   });
 
+  it('(e) the dashboard and appearance groups carry their copy', () => {
+    expect(S.DASH_STRINGS.tileOpen).toBe('Open');
+    expect(S.DEFAULT_STRINGS.kpiTrend('Orders')).toBe('Orders trend');
+    expect(S.DEFAULT_STRINGS.deltaFlat).toBe('no change');
+    expect(S.DEFAULT_STRINGS.dashMoveEarlier('Orders')).toBe('Move Orders earlier');
+    expect(S.DEFAULT_STRINGS.dashHide('Orders')).toBe('Hide Orders');
+    expect(S.DEFAULT_STRINGS.dashMoved('Orders', 2, 5)).toBe('Orders moved to position 2 of 5');
+    expect(S.DEFAULT_STRINGS.dashAllShown).toBe('Every widget is on the dashboard.');
+    expect(S.APPEARANCE_STRINGS.appearanceFontSample).toBe('Aa 0123 $1,950.00');
+    expect(S.DEFAULT_STRINGS.appearanceMonoNumbersHint).toBe('Numbers line up in tables and headline figures.');
+  });
+
   it('(d) no file under src/ other than provider.tsx, strings.ts, index.ts and tests uses the public string hooks', checkNoDirectHooks);
 });
 

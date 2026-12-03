@@ -172,6 +172,21 @@
       "waitFor": "[data-page]"
     },
     {
+      "name": "tile",
+      "url": "http://localhost:5191/#/components/tile",
+      "waitFor": "[data-page]"
+    },
+    {
+      "name": "kpi-strip",
+      "url": "http://localhost:5191/#/components/kpi-strip",
+      "waitFor": "[data-page]"
+    },
+    {
+      "name": "dash-edit",
+      "url": "http://localhost:5191/#/components/dash-edit",
+      "waitFor": "[data-page]"
+    },
+    {
       "name": "meter",
       "url": "http://localhost:5191/#/components/meter",
       "waitFor": "[data-page]"
@@ -337,6 +352,11 @@
     {
       "name": "theme-toggle",
       "url": "http://localhost:5191/#/components/theme-toggle",
+      "waitFor": "[data-page]"
+    },
+    {
+      "name": "appearance",
+      "url": "http://localhost:5191/#/components/appearance",
       "waitFor": "[data-page]"
     },
     {
