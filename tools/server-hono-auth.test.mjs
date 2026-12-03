@@ -184,6 +184,23 @@ test('secure: cookies carry the __Host- prefix and Secure', async () => {
   assert.equal(redirect, 'https://app.example.com/auth/google/callback');
 });
 
+test('guards without options follow the secure option given to mountGoogleAuth', async () => {
+  const ctx = await setup({ mount: { secure: true } });
+  const cookies = new Map();
+  const host = { host: 'app.example.com' };
+  const start = await ctx.app.request('https://app.example.com/auth/google/start', { headers: host }, env());
+  jar(start, cookies);
+  const loc = new URL(start.headers.get('location'));
+  const code = await ctx.fake.code({ nonce: loc.searchParams.get('nonce'), email: 'family@example.com' });
+  const q = new URLSearchParams({ state: loc.searchParams.get('state'), code });
+  const back = await ctx.app.request(`https://app.example.com/auth/google/callback?${q}`, { headers: { ...host, cookie: cookieHeader(cookies) } }, env());
+  jar(back, cookies);
+  assert.ok(cookies.has('__Host-demo_id'));
+  const headers = { ...host, cookie: cookieHeader(cookies) };
+  assert.equal((await ctx.app.request('https://app.example.com/api/private', { headers }, env())).status, 200);
+  assert.equal((await ctx.app.request('https://app.example.com/api/anyone', { headers }, env())).status, 200);
+});
+
 test('POST /auth/dev: local only, body at most 1 KB, email in the roles file', async () => {
   const ctx = await setup({ auth: { devLogin: true } });
   const proxied = await ctx.app.request('/auth/dev', json({ email: 'family@example.com' }, { 'cf-ray': 'x' }), env());

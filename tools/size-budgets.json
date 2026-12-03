@@ -178,6 +178,18 @@
       "maxKB": 13.1
     },
     {
+      "name": "SignInCard",
+      "from": "nish-ui",
+      "import": "SignInCard",
+      "maxKB": 20.2
+    },
+    {
+      "name": "useIdentity",
+      "from": "nish-ui",
+      "import": "useIdentity",
+      "maxKB": 1.2
+    },
+    {
       "name": "everything from .",
       "from": "nish-ui",
       "import": "*",

@@ -256,6 +256,9 @@ type SecureOption = boolean | ((c: Context) => boolean);
 
 const secureOf = (c: Context, secure: SecureOption | undefined): boolean => (typeof secure === 'function' ? secure(c) : (secure ?? false));
 
+/** The `secure` option each auth was mounted with, so the guards pick the same cookie names by default. */
+const mountedSecure = new WeakMap<GoogleAuth, SecureOption>();
+
 /** The framework-free request for c. `secure` is the app's decision (true on the live HTTPS site): it picks the
  *  `__Host-` cookie names, and the URL's scheme becomes https when it is true. */
 export function authRequestOf(c: Context, secure: boolean): AuthRequest {
@@ -290,6 +293,7 @@ export function mountGoogleAuth<E extends Env>(
   },
 ): void {
   const base = o.base ?? '/api';
+  mountedSecure.set(auth, o.secure);
   const reqOf = (c: Context): AuthRequest => authRequestOf(c, secureOf(c, o.secure));
   app.get(auth.startPath, (c) => sendAuth(c, auth.start(reqOf(c))));
   app.get(auth.callbackPath, async (c) => sendAuth(c, await auth.callback(reqOf(c))));
@@ -306,12 +310,13 @@ export function mountGoogleAuth<E extends Env>(
     });
   }
   app.post('/auth/dev', async (c) => {
+    if (!auth.devLoginEnabled) return c.json({ error: 'Not found.' }, 404);
     const declared = Number(c.req.header('content-length') ?? 0);
     if (declared > DEV_BODY_MAX) return c.json({ error: 'Request too large.' }, 413);
     let email = '';
     try {
-      const text = await c.req.text();
-      if (text.length > DEV_BODY_MAX) return c.json({ error: 'Request too large.' }, 413);
+      const text = await readCapped(c.req.raw, DEV_BODY_MAX);
+      if (text === null) return c.json({ error: 'Request too large.' }, 413);
       const body: unknown = JSON.parse(text);
       const given = body && typeof body === 'object' ? (body as { email?: unknown }).email : undefined;
       if (typeof given === 'string') email = given;
@@ -323,9 +328,34 @@ export function mountGoogleAuth<E extends Env>(
   if (auth.requestAccessEnabled) app.post('/auth/request-access', async (c) => sendAuth(c, await auth.requestAccess(reqOf(c))));
 }
 
+/** Reads a request body as text, stopping as soon as it passes max bytes (null). */
+async function readCapped(req: Request, max: number): Promise<string | null> {
+  if (!req.body) return '';
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > max) {
+      await reader.cancel().catch(() => undefined);
+      return null;
+    }
+    chunks.push(value);
+  }
+  const all = new Uint8Array(total);
+  let at = 0;
+  for (const chunk of chunks) {
+    all.set(chunk, at);
+    at += chunk.byteLength;
+  }
+  return new TextDecoder().decode(all);
+}
+
 function guard(auth: GoogleAuth, grant: string | null, o?: { secure?: SecureOption }): MiddlewareHandler<{ Variables: AuthVariables }> {
   return async (c, next) => {
-    const identity = auth.identify(authRequestOf(c, secureOf(c, o?.secure)));
+    const identity = auth.identify(authRequestOf(c, secureOf(c, o?.secure ?? mountedSecure.get(auth))));
     c.set('identity', identity);
     if (!identity) return c.json({ error: 'Sign in first.', reason: 'signed_out' }, 401);
     if (grant !== null && !auth.can(identity, grant)) {
@@ -338,7 +368,8 @@ function guard(auth: GoogleAuth, grant: string | null, o?: { secure?: SecureOpti
 
 /** Sets c.var.identity (Identity | null). 401 { error: 'Sign in first.', reason: 'signed_out' } when null;
  *  403 { error: 'You do not have access to this.', reason: 'no_access', grant } when the grant is missing
- *  (and fires auth.denied). `secure` defaults to false. */
+ *  (and fires auth.denied). `secure` defaults to the value given to mountGoogleAuth for this auth (false if
+ *  it was never mounted). */
 export function requireGrant(auth: GoogleAuth, grant: string, o?: { secure?: SecureOption }): MiddlewareHandler<{ Variables: AuthVariables }> {
   return guard(auth, grant, o);
 }

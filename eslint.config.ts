@@ -85,4 +85,9 @@ export default tseslint.config(
     ],
     rules: Object.fromEntries(Object.keys(nish.rules).map((id) => [`nish/${id}`, 'off'])),
   },
+  {
+    // Google's sign-in button colors are fixed by Google's branding rules.
+    files: ['src/components/sign-in-classes.ts', 'src/components/google-mark.tsx'],
+    rules: Object.fromEntries(Object.keys(nish.rules).map((id) => [`nish/${id}`, 'off'])),
+  },
 );

@@ -52,7 +52,8 @@ function SentSample() {
 
 const SERVER = `// server.ts
 import { Hono } from 'hono';
-import { crossSiteGuard, createGoogleAuth, mountGoogleAuth, requireGrant } from '@nish/ui/server';
+import { createGoogleAuth } from '@nish/ui/server';
+import { crossSiteGuard, mountGoogleAuth, requireGrant } from '@nish/ui/server/hono';
 
 const auth = createGoogleAuth({
   app: 'notes',

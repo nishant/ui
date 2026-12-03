@@ -229,6 +229,17 @@ test('start: mode password is 404; the limiter redirects', async () => {
   assert.equal(r.headers.Location, '/?auth_error=rate');
 });
 
+test('callback: the limiter blocks before the token endpoint is called', async () => {
+  let n = 0;
+  const ctx = await setup({ auth: { limiter: { hit: () => ++n === 1, allowed: () => true, fail() {}, reset() {}, size: 0 } } });
+  const { r } = await signIn(ctx, { email: 'family@example.com' });
+  assert.equal(r.status, 302);
+  assert.equal(errOf(r), 'rate');
+  assert.equal(ctx.fake.calls.length, 0);
+  assert.ok(ctx.events.some((e) => e.type === 'auth.sign_in_failed' && e.code === 'rate'));
+  assert.ok(r.cookies.some((c) => /^demo_oauth=;|Max-Age=0/.test(c)));
+});
+
 test('return path rules', async () => {
   const bad = ['//evil.com', '/\\evil', 'https://evil.com', '/a\\b', '/%0d', '/' + 'a'.repeat(600), '/%5cevil', '/@evil.com/x', '/a\nb', '/auth/google/start'];
   for (const b of bad) assert.equal(safeReturnPath(b), '/', JSON.stringify(b));
