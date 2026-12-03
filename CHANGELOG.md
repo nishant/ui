@@ -4,6 +4,24 @@ Every release of `@nish/ui`, newest first. Versions follow semver. Before 1.0, a
 bump (0.x.0) could require apps to change code. From 1.0.0, a major means app code must change,
 a minor adds, and a patch fixes.
 
+## [3.4.0] - 2026-12-03
+
+### Added
+
+- Google sign-in kit in `nish-ui/server`: `createGoogleAuth` (the Google flow with state, nonce and PKCE, identity cookies, roles and grants), `loadAuthConfig` (reads `C:\Apps\.auth\auth.env` or `NISH_AUTH_FILE`; the environment wins), the roles file reader, and identity tokens (`createIdentityToken`, `verifyIdentityToken`). Identities carry a session id `sid` and `iat`/`exp`; `IdentityView` (what `/api/me` returns) omits `sub` and `sid`.
+- `createGoogleAuth` options `onSignIn(identity, { sub, sid })` (awaited before any cookie is set; a throw refuses the sign-in with `auth_error=refused`), `allowSilent` (default `true`; `false` always shows Google's account picker and sets no hint cookie) and `requestAccess` (default `true`; `false` answers 404). Sign-in events carry `sub` and `sid`. Dev sign-in subjects are `dev:<email>`; `devLogin` is async and refused in production.
+- `nish-ui/server/hono`: `mountGoogleAuth` (start, callback, `/api/me`, logout, dev sign-in, request access), `requireGrant`, `requireIdentity`, `authRequestOf` and `sendAuth`. The guards reuse the `secure` setting given to `mountGoogleAuth` when they are not passed one.
+- Components `SignInCard`, `NoAccessCard`, `UserMenu` and `GoogleMark`, the `useIdentity` hook and `authErrorFromUrl`, with a docs page at https://design.nish.software/#/sign-in. `AuthErrorCode` gains `refused` ("This account cannot sign in here.").
+
+### Changed
+
+- `jose` 6.2.15 (pinned exact) is a dependency of `nish-ui/server`. The browser entries never import it.
+- Size budget for the root bundle raised for the sign-in components.
+
+### Fixed
+
+- Three `DateRangePicker` calendar tests pressed fixed November 2026 days and failed once the calendar opened on December; they now pin the clock.
+
 ## [3.3.0] - 2026-11-25
 
 ### Added
