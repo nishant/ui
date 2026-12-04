@@ -406,5 +406,6 @@ const okResponse = (status = 200, body = { results: [{ id: 7, action: 'created' 
 }
 
 assert.equal(INBOX_SOURCE_LABELS.workflows, 'Workflows');
+assert.equal(INBOX_SOURCE_LABELS.hub, 'Control Room');
 
 console.log('inbox-client-check: all checks passed');
