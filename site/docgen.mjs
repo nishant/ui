@@ -148,6 +148,8 @@ export const COMPONENTS = [
   'TreeView',
   'ContextMenu',
   'HoverCard',
+  'ApprovalSheet',
+  'PasskeyPrompt',
 ];
 const FUNCTIONS = [
   'toast', 'setDefaultLocale', 'getDefaultLocale', 'dismissToast', 'useToast', 'useTheme', 'mountThemeToggle',
@@ -161,10 +163,12 @@ const FUNCTIONS = [
   'useNishConfig', 'useNishStrings', 'layoutSystem', 'pickLayout', 'routeEdges',
   'tileClass', 'dashGridClass', 'resolveLayout', 'moveInLayout', 'dropInLayout', 'hideInLayout', 'showInLayout', 'niceTicks',
   'applyAppearance', 'normalizeAppearance',
+  'approvalCountdown', 'approvalSide', 'approvalState',
 ];
 const INTERFACES = ['DateRange', 'VirtualListHandle', 'ScrollToIndexOptions', 'TreeNode', 'ThemeState', 'ToastItem', 'ToastOptions', 'SegmentedProps', 'SegmentedOption', 'TabItem', 'MountThemeToggleOptions', 'ChartTheme', 'ShowToastOptions', 'ConfirmDialogOptions', 'KeyValueItem', 'ChartLegendItem',
   'ApiFetchOptions', 'ApiConfig', 'UseResourceOptions', 'Resource', 'FilterBarProps', 'FilterSheetProps', 'UrlStateAdapter', 'SaveStatus', 'NishThemeInitOptions', 'ServiceTokensSectionProps', 'CanvasLayout', 'RoutedEdge',
   'KpiItem', 'DashWidget', 'DashLayout', 'DashCatalogItem', 'AppearancePrefs', 'ChipFilterOption',
+  'ApprovalFact',
 ];
 
 const fromPackage = (node) => !node.getSourceFile().fileName.includes('/node_modules/');

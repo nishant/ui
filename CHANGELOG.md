@@ -4,6 +4,14 @@ Every release of `@nish/ui`, newest first. Versions follow semver. Before 1.0, a
 bump (0.x.0) could require apps to change code. From 1.0.0, a major means app code must change,
 a minor adds, and a patch fixes.
 
+## [3.6.0] - 2026-12-04
+
+### Added
+
+- `ApprovalSheet`: the sheet that asks the owner to approve one action. It shows the server's summary, details and facts, pills under the title, a countdown ("Expires in m:ss") that switches to an expired state at zero and calls `onExpire` once, a `notice` slot (a Callout or a PasskeyPrompt), an announced `error` line, then Deny and Approve. `status` is `ready`, `busy` (buttons disabled, Approve shows a spinner, the sheet cannot be closed), `expired` (Approve hidden, Deny becomes Close) or `done` (buttons hidden). `side="auto"` is a bottom sheet with full-width buttons under 768px and a 448px right panel from 768px. Pure helpers `approvalCountdown`, `approvalSide` and `approvalState`, and the type `ApprovalFact`. Docs page at https://design.nish.software/#/components/approval-sheet.
+- `PasskeyPrompt`: asks for a passkey with a key icon, a title, a description, a polite live line for the state (`idle`, `waiting`, `failed`, `unsupported`, `locked`) and a button that is disabled while waiting, unsupported or locked; `variant="inline"` drops the border for use inside a sheet. Docs page at https://design.nish.software/#/components/passkey-prompt.
+- `NishStrings` keys `approvalTitle`, `approvalApprove`, `approvalDeny`, `approvalClose`, `approvalExpiresIn`, `approvalExpired`, `passkeyTitle`, `passkeyAction`, `passkeyWaiting`, `passkeyFailed`, `passkeyUnsupported` and `passkeyLocked`, so both components can be translated.
+
 ## [3.5.0] - 2026-12-03
 
 ### Added

@@ -292,6 +292,7 @@ More than 100 components, each with live stories, props and guidelines on the
   CommandPalette, Portal
 - **Settings:** SettingsSection, SettingRow, AppearanceFields, ServiceTokensSection (list and revoke service
   tokens)
+- **Approvals:** ApprovalSheet (approve or deny one action, with a countdown), PasskeyPrompt
 - **Layout and navigation:** AppShell (bottom bar, rail and a collapsible sidebar), AppHeader,
   BottomNav, NavRail, MoreSheet, SectionNav, Tabs, Pagination, Breadcrumbs, Accordion,
   Disclosure, PageHeader, PageContainer, SectionHeader, Card, Separator, StickyBar,

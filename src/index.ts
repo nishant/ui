@@ -209,6 +209,9 @@ export type {
   DashCatalogItem,
 } from './components/dash-edit';
 export { AppearanceFields } from './components/appearance';
+export { ApprovalSheet, PasskeyPrompt } from './components/approval';
+export { approvalCountdown, approvalSide, approvalState } from './components/approval-classes';
+export type { ApprovalSheetProps, ApprovalFact, PasskeyPromptProps } from './components/approval';
 export type { AppearanceFieldsProps } from './components/appearance';
 export { CommandPalette, useCommandHotkey, navigateFromLayer } from './components/command';
 export type { CommandItem, CommandPaletteProps } from './components/command';

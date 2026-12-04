@@ -91,6 +91,7 @@ export const cases: Record<string, Case> = {
     </>
   ),
   AppearanceFields: () => <ui.AppearanceFields value={ui.DEFAULT_APPEARANCE} onChange={noop} />,
+  ApprovalSheet: () => <ui.ApprovalSheet open onOpenChange={noop} summary="Send the weekly report to the team." onApprove={noop} onDeny={noop} />,
   AsyncPanel: () => (
     <ui.AsyncPanel status="ready">
       <p>ready</p>
@@ -360,6 +361,7 @@ export const cases: Record<string, Case> = {
   PageContainer: () => <ui.PageContainer>page</ui.PageContainer>,
   PageHeader: () => <ui.PageHeader title="Page" />,
   Pagination: () => <ui.Pagination page={3} pageCount={9} />,
+  PasskeyPrompt: () => <ui.PasskeyPrompt description="Confirm to approve actions on this device." onAction={noop} />,
   Popover: () => (
     <ui.Popover open onOpenChange={noop} anchor={createRef<HTMLElement>()}>
       pop
