@@ -4,6 +4,12 @@ Every release of `@nish/ui`, newest first. Versions follow semver. Before 1.0, a
 bump (0.x.0) could require apps to change code. From 1.0.0, a major means app code must change,
 a minor adds, and a patch fixes.
 
+## [3.8.0] - 2026-12-04
+
+### Added
+
+- `SwipeRow`: a list row that reveals an action when swiped sideways on a touch screen. `start` is revealed by a swipe toward the end (right in LTR) and `end` by a swipe toward the start; each `SwipeAction` has a `label`, an `icon`, a `tone` (`positive`, `neutral` or `warning`, drawn from the role tokens) and `onAction`. Touch and pen only (a mouse does nothing), with `touch-action: pan-y`; a gesture whose first 10px are mostly vertical stays a scroll. The threshold is the larger of `threshold` (default 0.35) times the row width and 96px: past it the action color fills and the label shows, and releasing there runs `onAction` once; below it, a pointer cancel or a second finger springs the row back (no spring under `prefers-reduced-motion`). Sides are logical, so RTL swaps them. `disabled` stops the row moving, a row with neither action renders only its children, and `onSwipeStart` fires once per swipe. The row adds no keyboard handling: apps offer the same actions as buttons. Types `SwipeRowProps`, `SwipeAction` and `SwipeActionTone`. Docs page at https://design.nish.software/#/components/swipe-row.
+
 ## [3.7.0] - 2026-12-04
 
 ### Added

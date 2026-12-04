@@ -455,6 +455,11 @@ export const cases: Record<string, Case> = {
   StepBar: () => <ui.StepBar total={4} done={2} />,
   StickyActionBar: () => <ui.StickyActionBar open primary={<ui.Button>Save</ui.Button>} />,
   StickyBar: () => <ui.StickyBar>bar</ui.StickyBar>,
+  SwipeRow: () => (
+    <ui.SwipeRow start={{ label: 'Done', icon: null, tone: 'positive', onAction: noop }}>
+      <p>row</p>
+    </ui.SwipeRow>
+  ),
   Switch: () => <ui.Switch checked={false} onCheckedChange={noop} aria-label="sw" name="sw" />,
   SystemCanvas: () => (
     <SystemCanvas

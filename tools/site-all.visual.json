@@ -360,6 +360,11 @@
       "waitFor": "[data-page]"
     },
     {
+      "name": "swipe-row",
+      "url": "http://localhost:5191/#/components/swipe-row",
+      "waitFor": "[data-page]"
+    },
+    {
       "name": "media-row",
       "url": "http://localhost:5191/#/components/media-row",
       "waitFor": "[data-page]"

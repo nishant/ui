@@ -298,7 +298,7 @@ More than 100 components, each with live stories, props and guidelines on the
   Disclosure, PageHeader, PageContainer, SectionHeader, Card, Separator, StickyBar,
   StickyActionBar, ScrollRow, Carousel, DashGrid, Tile, DashEditGrid, DashEditControls
 - **Data and display:** Table, ResponsiveTable, VirtualList, VirtualTable, TreeView, FilterBar, Stat, KpiStrip, Delta, Badge, Avatar, AvatarGroup,
-  Kbd, KeyValueList, ListRow, LinkCard, Favicon, RelativeTime, CopyButton, LineChart, BarChart,
+  Kbd, KeyValueList, ListRow, SwipeRow (swipe a row for Done or Snooze on touch), LinkCard, Favicon, RelativeTime, CopyButton, LineChart, BarChart,
   Sparkline, ChartLegend, RangeBar, MediaRow, ActivityFeed, Inbox, VisuallyHidden
 - **Flow and canvas:** SplitStage, WorkflowBoard, StepBar, FlowSteps, AgentNode, AnimatedList,
   TickerText, SystemCanvas

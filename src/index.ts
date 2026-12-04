@@ -212,6 +212,8 @@ export { AppearanceFields } from './components/appearance';
 export { ApprovalSheet, PasskeyPrompt } from './components/approval';
 export { approvalCountdown, approvalSide, approvalState } from './components/approval-classes';
 export type { ApprovalSheetProps, ApprovalFact, PasskeyPromptProps } from './components/approval';
+export { SwipeRow } from './components/swipe-row';
+export type { SwipeRowProps, SwipeAction, SwipeActionTone } from './components/swipe-row';
 export type { AppearanceFieldsProps } from './components/appearance';
 export { CommandPalette, useCommandHotkey, navigateFromLayer } from './components/command';
 export type { CommandItem, CommandPaletteProps } from './components/command';
