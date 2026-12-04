@@ -52,6 +52,8 @@ import { table } from './table';
 import { chartDoc } from './chart';
 import { modal } from './modal';
 import { drawer } from './drawer';
+import { approvalSheet } from './approval-sheet';
+import { passkeyPrompt } from './passkey-prompt';
 import { confirmDialog } from './confirm-dialog';
 import { tooltip } from './tooltip';
 import { popover } from './popover';
@@ -191,6 +193,8 @@ export const COMPONENT_DOCS: ComponentDoc[] = [
   chartLegend,
   modal,
   drawer,
+  approvalSheet,
+  passkeyPrompt,
   confirmDialog,
   tooltip,
   popover,

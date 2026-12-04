@@ -258,6 +258,41 @@
       "settle": 1000
     },
     {
+      "name": "approval-sheet",
+      "url": "http://localhost:5191/#/components/approval-sheet",
+      "waitFor": "[data-page]",
+      "settle": 1000
+    },
+    {
+      "name": "approval-sheet-notice",
+      "url": "http://localhost:5191/#/frame/approval-sheet?story=notice",
+      "waitFor": "[role=dialog]",
+      "settle": 800
+    },
+    {
+      "name": "approval-sheet-long",
+      "url": "http://localhost:5191/#/frame/approval-sheet?story=long",
+      "waitFor": "[role=dialog]",
+      "settle": 800
+    },
+    {
+      "name": "approval-sheet-right",
+      "url": "http://localhost:5191/#/frame/approval-sheet?story=right",
+      "waitFor": "[role=dialog]",
+      "settle": 800
+    },
+    {
+      "name": "approval-sheet-bottom",
+      "url": "http://localhost:5191/#/frame/approval-sheet?story=bottom",
+      "waitFor": "[role=dialog]",
+      "settle": 800
+    },
+    {
+      "name": "passkey-prompt",
+      "url": "http://localhost:5191/#/components/passkey-prompt",
+      "waitFor": "[data-page]"
+    },
+    {
       "name": "sign-in",
       "url": "http://localhost:5191/#/components/sign-in",
       "waitFor": "[data-page]",
@@ -976,6 +1011,15 @@
     {
       "name": "drawer-themes",
       "url": "http://localhost:5191/#/components/drawer/themes",
+      "waitFor": "[data-page]",
+      "viewports": [
+        "desktop"
+      ],
+      "settle": 1200
+    },
+    {
+      "name": "approval-sheet-themes",
+      "url": "http://localhost:5191/#/components/approval-sheet/themes",
       "waitFor": "[data-page]",
       "viewports": [
         "desktop"

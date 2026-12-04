@@ -428,6 +428,30 @@ export interface NishStrings {
   appearanceMonoNumbers: string;
   /** AppearanceFields: monospace numbers switch hint. */
   appearanceMonoNumbersHint: string;
+  /** ApprovalSheet: the default heading. */
+  approvalTitle: string;
+  /** ApprovalSheet: the default label of the Approve button. */
+  approvalApprove: string;
+  /** ApprovalSheet: the default label of the Deny button. */
+  approvalDeny: string;
+  /** ApprovalSheet: the label the Deny button takes once the request has expired. */
+  approvalClose: string;
+  /** ApprovalSheet: the countdown under the title; `time` is `m:ss`. */
+  approvalExpiresIn: (time: string) => string;
+  /** ApprovalSheet: the notice shown once the request has expired. */
+  approvalExpired: string;
+  /** PasskeyPrompt: the default title. */
+  passkeyTitle: string;
+  /** PasskeyPrompt: the default label of the button. */
+  passkeyAction: string;
+  /** PasskeyPrompt: the line shown while the browser waits for the passkey. */
+  passkeyWaiting: string;
+  /** PasskeyPrompt: the line shown after a cancelled or failed check. */
+  passkeyFailed: string;
+  /** PasskeyPrompt: the line shown when the browser has no passkey support. */
+  passkeyUnsupported: string;
+  /** PasskeyPrompt: the line shown after too many failed tries. */
+  passkeyLocked: string;
 }
 
 /* Groups are module-level constants: `useStrings` memoizes on their identity, so never build one inside a
@@ -747,6 +771,22 @@ export const APPEARANCE_STRINGS = {
   appearanceMonoNumbersHint: 'Numbers line up in tables and headline figures.',
 } satisfies Partial<NishStrings>;
 
+/** @internal Defaults for ApprovalSheet and PasskeyPrompt. */
+export const APPROVAL_STRINGS = {
+  approvalTitle: 'Approve this action?',
+  approvalApprove: 'Approve',
+  approvalDeny: 'Deny',
+  approvalClose: 'Close',
+  approvalExpiresIn: (time) => `Expires in ${time}`,
+  approvalExpired: 'This request expired. Start it again.',
+  passkeyTitle: 'Confirm with your passkey',
+  passkeyAction: 'Confirm',
+  passkeyWaiting: 'Waiting for your passkey.',
+  passkeyFailed: 'The passkey check did not finish. Try again.',
+  passkeyUnsupported: 'This browser cannot use passkeys.',
+  passkeyLocked: 'Too many tries. Wait a few minutes and try again.',
+} satisfies Partial<NishStrings>;
+
 const AUTH_ERRORS: Record<AuthErrorCode, string> = {
   state: 'That sign-in took too long or was opened in another tab. Try again.',
   denied: 'Sign-in was canceled.',
@@ -814,6 +854,7 @@ export const DEFAULT_STRINGS: NishStrings = /* @__PURE__ */ Object.assign(
   AUTH_STRINGS,
   DASH_STRINGS,
   APPEARANCE_STRINGS,
+  APPROVAL_STRINGS,
 ) as NishStrings;
 
 /* Compile-time completeness check: a key of NishStrings that no group defines makes this record non-empty and
@@ -848,6 +889,7 @@ type AllGroups =
   & typeof TIME_STRINGS
   & typeof AUTH_STRINGS
   & typeof DASH_STRINGS
-  & typeof APPEARANCE_STRINGS;
+  & typeof APPEARANCE_STRINGS
+  & typeof APPROVAL_STRINGS;
 const _complete: Record<Exclude<keyof NishStrings, keyof AllGroups>, never> = {};
 void _complete;

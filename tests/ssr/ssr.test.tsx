@@ -29,6 +29,7 @@ describe('server environment', () => {
 /** Render nothing in the server HTML on purpose: overlays portal to document.body after mount,
  *  the rest show only once the browser reports state (online, loading, toasts). */
 const EMPTY_ON_SERVER = [
+  'ApprovalSheet',
   'CommandPalette',
   'ConfirmDialog',
   'ConnectionBanner',
