@@ -311,6 +311,45 @@ describe('SwipeRow', () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
+  it('does not swallow the next tap after a swipe that fired no click', () => {
+    const onClick = vi.fn();
+    render(
+      <SwipeRow data-testid="row" start={{ label: 'Done', icon: null, tone: 'neutral', onAction: () => {} }}>
+        <button type="button" onClick={onClick}>
+          Open
+        </button>
+      </SwipeRow>,
+    );
+    const row = screen.getByTestId('row');
+    const button = screen.getByRole('button', { name: 'Open' });
+    // A touch swipe below the threshold springs back; touch with pointer capture fires no click.
+    swipe(row, [50, 80]);
+    // The next real tap: down, up, click.
+    fireEvent.pointerDown(button, { ...touch, clientX: 10, clientY: 0 });
+    fireEvent.pointerUp(button, { ...touch, clientX: 10, clientY: 0 });
+    fireEvent.click(button);
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('clears the swallow flag after the swipe gesture ends even with no new pointerdown', () => {
+    const onClick = vi.fn();
+    render(
+      <SwipeRow data-testid="row" start={{ label: 'Done', icon: null, tone: 'neutral', onAction: () => {} }}>
+        <button type="button" onClick={onClick}>
+          Open
+        </button>
+      </SwipeRow>,
+    );
+    const row = screen.getByTestId('row');
+    const button = screen.getByRole('button', { name: 'Open' });
+    swipe(row, [50, 80]);
+    act(() => {
+      vi.advanceTimersByTime(0);
+    });
+    fireEvent.click(button);
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
   it('calls the pointer handlers passed in props', () => {
     const onPointerDown = vi.fn();
     const onPointerUp = vi.fn();

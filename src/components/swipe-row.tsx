@@ -98,12 +98,19 @@ export function SwipeRow({
   const pointers = useRef(new Set<number>());
   const swiped = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const swipedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [view, setView] = useState<{ side: Side | null; armed: boolean }>({ side: null, armed: false });
   const viewRef = useRef(view);
   const mergedRef = useMemo(() => mergeRefs(rootRef, ref), [ref]);
   const enabled = !disabled && !!(start || end);
 
-  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current);
+      clearTimeout(swipedTimer.current);
+    },
+    [],
+  );
 
   const show = (side: Side | null, armed: boolean) => {
     if (viewRef.current.side === side && viewRef.current.armed === armed) return;
@@ -146,6 +153,9 @@ export function SwipeRow({
 
   const handleDown = (e: PointerEvent<HTMLDivElement>) => {
     onPointerDown?.(e);
+    // A new gesture: a touch or pen swipe that springs back fires no click, so the flag from
+    // the last swipe must not swallow this tap.
+    swiped.current = false;
     if (!enabled || e.pointerType === 'mouse') return;
     pointers.current.add(e.pointerId);
     if (drag.current) {
@@ -205,7 +215,13 @@ export function SwipeRow({
     if (d.phase === 'cancelled' && pointers.current.size > 0) return;
     drag.current = null;
     if (d.phase !== 'active') return;
+    // Swallow only a click fired by this same gesture: it arrives right after the up, before
+    // the next task runs.
     swiped.current = true;
+    clearTimeout(swipedTimer.current);
+    swipedTimer.current = setTimeout(() => {
+      swiped.current = false;
+    }, 0);
     const root = rootRef.current;
     const width = root?.offsetWidth || 1;
     const { logical } = offsetFor(d, e.clientX, width);
