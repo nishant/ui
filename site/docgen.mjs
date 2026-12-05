@@ -151,6 +151,7 @@ export const COMPONENTS = [
   'ApprovalSheet',
   'PasskeyPrompt',
   'SwipeRow',
+  'UptimeBars',
 ];
 const FUNCTIONS = [
   'toast', 'setDefaultLocale', 'getDefaultLocale', 'dismissToast', 'useToast', 'useTheme', 'mountThemeToggle',

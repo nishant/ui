@@ -214,6 +214,8 @@ export { approvalCountdown, approvalSide, approvalState } from './components/app
 export type { ApprovalSheetProps, ApprovalFact, PasskeyPromptProps } from './components/approval';
 export { SwipeRow } from './components/swipe-row';
 export type { SwipeRowProps, SwipeAction, SwipeActionTone } from './components/swipe-row';
+export { UptimeBars } from './components/uptime-bars';
+export type { UptimeBarsProps, UptimeBarState } from './components/uptime-bars';
 export type { AppearanceFieldsProps } from './components/appearance';
 export { CommandPalette, useCommandHotkey, navigateFromLayer } from './components/command';
 export type { CommandItem, CommandPaletteProps } from './components/command';
