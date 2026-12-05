@@ -35,6 +35,9 @@ describe('UptimeBars', () => {
     expect(degraded!.style.height).toBe('66.667%');
     expect(down!.style.height).toBe('100%');
     expect(down!.style.clipPath).toContain('polygon');
+    // A 3px band across the middle, so down stays distinct from up even on a 2px-wide bar.
+    expect(down!.style.clipPath).toContain('calc(50% - 1.5px)');
+    expect(down!.style.clipPath).toContain('calc(50% + 1.5px)');
     expect(none!.style.height).toBe('25%');
   });
 

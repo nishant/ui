@@ -45,7 +45,7 @@ export const uptimeBars: ComponentDoc = {
   name: 'UptimeBars',
   exports: ['UptimeBars'],
   summary:
-    'A row of thin bars, one per day, for the uptime strip of a status page. Each state has its own color and its own shape: up is full height, degraded two thirds, down full height with a notch cut into the top, and no data a quarter.',
+    'A row of thin bars, one per day, for the uptime strip of a status page. Each state has its own color and its own shape: up is full height, degraded two thirds, down full height split by a gap across the middle, and no data a quarter.',
   importLine: "import { UptimeBars } from '@nish/ui';",
   controls: [
     { key: 'days', label: 'Bars', type: 'select', options: ['30', '90', '120'] },
@@ -142,7 +142,7 @@ export function SiteUptime({ host, days }: { host: string; days: UptimeBarState[
     'Make the label name the thing and the period ("app.example.com, last 90 days"). The row is one image to screen readers, named with the label and the counts: "app.example.com, last 90 days: 86 up, 2 degraded, 2 down, 0 no data".',
     'Bars are not focusable or tappable. Each has a "Day <i>: <state>" title for mouse hover only, so put anything a phone user needs (the uptime percent, the latest incident) in text beside the row.',
     'Bars share the width, at least 2px each with a 1px gap: 90 bars need 269px, which fits a 360px phone with 16px gutters. If the row is narrower still, the oldest bars are cut off, never the newest.',
-    'Colors come from the status roles (ok, warn, loss and a muted gray), so every theme and the high contrast theme work. Color is never the only signal: each state has its own height or notch.',
+    'Colors come from the status roles (ok, warn, loss and a muted gray), so every theme and the high contrast theme work. Color is never the only signal: each state has its own height, and down is split by a gap.',
     'With no values only the label is rendered: show your own empty state next to it.',
   ],
 };

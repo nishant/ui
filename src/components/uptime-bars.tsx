@@ -40,12 +40,19 @@ const BAR_FILL: Record<UptimeBarState, string> = {
   none: 'bg-th-ghost forced-colors:forced-color-adjust-none forced-colors:bg-[GrayText]',
 };
 
-// up: full height. degraded: two thirds. down: full height with a V notch cut into the top.
-// none: one quarter.
+// up: full height. degraded: two thirds. down: full height split by a 3px transparent band
+// across the middle, a shape that survives a 2px-wide bar at 360px (a notch shrinks to a
+// speck there, and loss and ok fills have nearly the same luminance). none: one quarter.
+// The band is two rectangles in one polygon; the zero-width edges at x=0 leave the band empty.
+const SPLIT_TOP = 'calc(50% - 1.5px)';
+const SPLIT_BOTTOM = 'calc(50% + 1.5px)';
 const BAR_SHAPE: Record<UptimeBarState, CSSProperties> = {
   up: { height: '100%' },
   degraded: { height: '66.667%' },
-  down: { height: '100%', clipPath: 'polygon(0 0, 50% 22%, 100% 0, 100% 100%, 0 100%)' },
+  down: {
+    height: '100%',
+    clipPath: `polygon(0 0, 100% 0, 100% ${SPLIT_TOP}, 0 ${SPLIT_TOP}, 0 ${SPLIT_BOTTOM}, 100% ${SPLIT_BOTTOM}, 100% 100%, 0 100%)`,
+  },
   none: { height: '25%' },
 };
 
