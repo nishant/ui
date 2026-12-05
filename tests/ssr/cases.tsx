@@ -553,6 +553,7 @@ export const cases: Record<string, Case> = {
       </tbody>
     </table>
   ),
+  UptimeBars: () => <ui.UptimeBars values={['up', 'degraded', 'down', 'none']} label="Uptime" startLabel="4 days ago" endLabel="Today" />,
   VirtualList: () => <ui.VirtualList aria-label="Rows" count={1000} itemSize={40} height={200} renderItem={(i) => <span>Row {i}</span>} />,
   VirtualTable: () => (
     <ui.VirtualTable

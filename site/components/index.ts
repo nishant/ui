@@ -89,6 +89,7 @@ import { virtualTable } from './virtual-table';
 import { treeView } from './tree-view';
 import { listRow } from './list-row';
 import { swipeRow } from './swipe-row';
+import { uptimeBars } from './uptime-bars';
 import { mediaRow } from './media-row';
 import { splitStage } from './split-stage';
 import { linkCard } from './link-card';
@@ -235,6 +236,7 @@ export const COMPONENT_DOCS: ComponentDoc[] = [
   treeView,
   listRow,
   swipeRow,
+  uptimeBars,
   mediaRow,
   splitStage,
   linkCard,

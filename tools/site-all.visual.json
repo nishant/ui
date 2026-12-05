@@ -365,6 +365,11 @@
       "waitFor": "[data-page]"
     },
     {
+      "name": "uptime-bars",
+      "url": "http://localhost:5191/#/components/uptime-bars",
+      "waitFor": "[data-page]"
+    },
+    {
       "name": "media-row",
       "url": "http://localhost:5191/#/components/media-row",
       "waitFor": "[data-page]"
