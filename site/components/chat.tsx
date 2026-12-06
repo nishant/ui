@@ -4,8 +4,11 @@ import {
   AssistantMark,
   AssistantTurn,
   ChatApprovalCard,
+  ChatAttachment,
   ChatComposer,
+  ChatQuestionCard,
   ChatResultCard,
+  PaperclipIcon,
   ChatThinking,
   Markdown,
   ToolCallGroup,
@@ -142,9 +145,9 @@ function ComposerDemo({ busy }: { busy: boolean }) {
 export const chatDoc: ComponentDoc = {
   id: 'chat',
   name: 'Chat kit',
-  exports: ['UserTurn', 'AssistantTurn', 'AssistantMark', 'TurnActions', 'ChatThinking', 'ToolCallGroup', 'ChatApprovalCard', 'ChatResultCard', 'ChatComposer', 'Markdown'],
+  exports: ['UserTurn', 'AssistantTurn', 'AssistantMark', 'TurnActions', 'ChatThinking', 'ToolCallGroup', 'ChatApprovalCard', 'ChatResultCard', 'ChatAttachment', 'ChatQuestionCard', 'ChatComposer', 'Markdown'],
   summary:
-    'The pieces of a chat thread: the person\'s turn, the assistant\'s turn with a streaming caret, collapsible thinking, a group of tool calls, an approval card, a result card, the composer and safe Markdown. Presentational only: the app brings the messages, the transport and the routes.',
+    'The pieces of a chat thread: the person\'s turn, the assistant\'s turn with a streaming caret, collapsible thinking, a group of tool calls, an approval card, a result card, attachment chips, a question card, the composer and safe Markdown. Presentational only: the app brings the messages, the transport and the routes.',
   importLine: "import { AssistantTurn, ChatComposer, Markdown, UserTurn } from '@nish/ui/chat';",
   controls: [
     { key: 'streaming', label: 'Streaming', type: 'boolean' },
@@ -272,6 +275,42 @@ export const chatDoc: ComponentDoc = {
       ),
     },
     {
+      id: 'attachments',
+      name: 'Attachments',
+      note: 'Chips for files and references: uploading, an error, removable drafts, and a sent reference that links out.',
+      wide: true,
+      render: () => (
+        <div className="flex w-full flex-wrap gap-1.5">
+          <ChatAttachment kind="image" title="whiteboard-photo.jpg" meta="1.2 MB" onRemove={() => undefined} />
+          <ChatAttachment kind="pdf" title="quarterly-report-final-version-2.pdf" meta="3.4 MB" onRemove={() => undefined} />
+          <ChatAttachment kind="text" title="notes.md" busy meta="Uploading" />
+          <ChatAttachment kind="pdf" title="scan.pdf" error="Too big: 12 MB, the limit is 10 MB." onRemove={() => undefined} />
+          <ChatAttachment kind="ref" title="Build 1482 failed" meta="as of 3:04 PM" href="#chat" />
+        </div>
+      ),
+    },
+    {
+      id: 'question',
+      name: 'Question card',
+      note: 'The assistant asks; the person picks one (or several with multiSelect) or types their own under Other. Answered cards show the answer.',
+      render: () => (
+        <div className="flex w-full flex-col gap-3">
+          <ChatQuestionCard
+            header="Report format"
+            question="Which format should the weekly report use?"
+            options={[
+              { label: 'A table', description: 'One row per project.' },
+              { label: 'A short summary', description: 'Three sentences.' },
+              { label: 'Both' },
+            ]}
+            onSubmit={() => undefined}
+            onSkip={() => undefined}
+          />
+          <ChatQuestionCard question="Which days?" options={[{ label: 'Monday' }, { label: 'Friday' }]} multiSelect onSubmit={() => undefined} answered={['Monday', 'Friday']} />
+        </div>
+      ),
+    },
+    {
       id: 'composer',
       name: 'Composer, idle',
       note: 'Suggestion chips fill the box. Enter sends, Shift+Enter adds a line, and Send stays off for blank text. The box grows to 12 lines.',
@@ -282,6 +321,24 @@ export const chatDoc: ComponentDoc = {
       name: 'Composer, busy',
       note: 'While a reply runs, Send becomes Stop and Enter does not send.',
       render: () => <ComposerDemo busy />,
+    },
+    {
+      id: 'composer-attachments',
+      name: 'Composer with attachments',
+      note: 'Draft chips sit inside the box above the text; the attach button goes in tools.',
+      render: () => (
+        <ChatComposer
+          className="w-full"
+          onSend={() => undefined}
+          tools={<IconButton label="Attach a file" size="sm"><PaperclipIcon size={16} /></IconButton>}
+          attachments={
+            <>
+              <ChatAttachment kind="image" title="photo.jpg" meta="820 KB" onRemove={() => undefined} />
+              <ChatAttachment kind="ref" title="Build 1482 failed" onRemove={() => undefined} />
+            </>
+          }
+        />
+      ),
     },
     {
       id: 'markdown',
@@ -318,11 +375,13 @@ export function Thread({ turns, running, send, stop }: ThreadProps) {
     'ToolCallGroup takes ToolCall rows (id, name, detail, ms, state, icon). State is running, ok, error or waiting; each has its own glyph and a screen reader label. The summary says "Using n tools" while any runs. No calls renders nothing. toolCallTotals and chatSecondsText are the helpers behind the summary.',
     'ChatApprovalCard sits in the thread. Review should open the app\'s ApprovalSheet; the card never approves. Pass expiresAt for "Expires in {m} min" (approvalMinutesLeft rounds up); without now it reads the browser clock after mount, so the server render has no expiry text. Decided cards (approved, denied, expired) are muted and have no buttons.',
     'ChatComposer: Enter sends, Shift+Enter adds a line, and Enter during IME composition never sends (canSendChat is the rule for blank, busy and disabled). While busy, Send becomes Stop. Put a model picker or attach button in tools or trailing. Uncontrolled it clears after a send; controlled, clear it in onSend.',
+    'ChatAttachment is a chip for a draft or a sent attachment: kind picks the icon (image, pdf, text, ref), thumbnail replaces it, busy shows a spinner, error turns it red, onRemove adds a 44px remove button, href makes the title a link. Put draft chips in the attachments slot of ChatComposer; the app handles files, drop and paste.',
+    'ChatQuestionCard: a question from the assistant with choices. An Other row with a text field is always added; Submit stays off until something is chosen and passes the labels (questionAnswers puts the Other text in place). Pass answered to show the answer read-only; an empty array reads Skipped.',
     'Markdown renders with the package\'s own parser (parseMarkdown) into .nish-prose. Raw HTML is always text, links are kept only for http, https and mailto (markdownHref), external links get rel="noopener noreferrer nofollow" and a muted (host) after text that hides the host, and images are never loaded. Input longer than MARKDOWN_MAX (200,000 characters) renders as plain preformatted text. A partial reply (an unclosed fence or emphasis) renders without throwing.',
     'Keep sample data generic. The kit knows nothing about models, tools or routes: map your own data onto these props.',
   ],
   api: {
-    functions: ['toolCallTotals', 'chatSecondsText', 'approvalMinutesLeft', 'canSendChat', 'parseMarkdown', 'markdownHref'],
-    interfaces: ['ToolCall'],
+    functions: ['toolCallTotals', 'chatSecondsText', 'approvalMinutesLeft', 'canSendChat', 'questionAnswers', 'parseMarkdown', 'markdownHref'],
+    interfaces: ['ToolCall', 'ChatQuestionOption'],
   },
 };

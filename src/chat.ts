@@ -10,8 +10,11 @@ export {
   ToolCallGroup,
   ChatApprovalCard,
   ChatResultCard,
+  ChatAttachment,
+  ChatQuestionCard,
   ChatComposer,
 } from './components/chat';
+export { PaperclipIcon } from './components/icons';
 export type {
   UserTurnProps,
   AssistantTurnProps,
@@ -23,10 +26,13 @@ export type {
   ToolCallGroupProps,
   ChatApprovalCardProps,
   ChatResultCardProps,
+  ChatAttachmentProps,
+  ChatQuestionOption,
+  ChatQuestionCardProps,
   ChatComposerProps,
 } from './components/chat';
-export { approvalMinutesLeft, canSendChat, chatSecondsText, toolCallTotals } from './components/chat-classes';
-export type { ToolCallState } from './components/chat-classes';
+export { approvalMinutesLeft, canSendChat, chatSecondsText, questionAnswers, toolCallTotals } from './components/chat-classes';
+export type { ChatAttachmentKind, ToolCallState } from './components/chat-classes';
 export { Markdown } from './components/markdown';
 export type { MarkdownProps } from './components/markdown';
 export { MARKDOWN_MAX, markdownHref, parseMarkdown } from './components/markdown-parse';

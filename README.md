@@ -294,7 +294,7 @@ More than 100 components, each with live stories, props and guidelines on the
   tokens)
 - **Approvals:** ApprovalSheet (approve or deny one action, with a countdown), PasskeyPrompt
 - **Chat** (`nish-ui/chat`): UserTurn, AssistantTurn (with a streaming caret), AssistantMark, ChatThinking, ToolCallGroup,
-  ChatApprovalCard, ChatResultCard, ChatComposer and Markdown (safe: no raw HTML, no remote loads)
+  ChatApprovalCard, ChatResultCard, ChatAttachment, ChatQuestionCard, ChatComposer and Markdown (safe: no raw HTML, no remote loads)
 - **Layout and navigation:** AppShell (bottom bar, rail and a collapsible sidebar), AppHeader,
   BottomNav, NavRail, MoreSheet, SectionNav, Tabs, Pagination, Breadcrumbs, Accordion,
   Disclosure, PageHeader, PageContainer, SectionHeader, Card, Separator, StickyBar,

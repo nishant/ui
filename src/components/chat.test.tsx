@@ -8,7 +8,9 @@ import {
   AssistantMark,
   AssistantTurn,
   ChatApprovalCard,
+  ChatAttachment,
   ChatComposer,
+  ChatQuestionCard,
   ChatResultCard,
   ChatThinking,
   ToolCallGroup,
@@ -20,6 +22,7 @@ import {
   toolCallTotals,
   type ToolCall,
 } from './chat';
+import { questionAnswers } from './chat-classes';
 import { Markdown } from './markdown';
 import { NishProvider } from './provider';
 
@@ -318,6 +321,78 @@ describe('ChatResultCard', () => {
   });
 });
 
+describe('ChatAttachment', () => {
+  it('shows the title, meta and a named remove button, and links when href is set', () => {
+    const onRemove = vi.fn();
+    const ref = createRef<HTMLDivElement>();
+    render(<ChatAttachment ref={ref} kind="ref" title="Build 1482" meta="as of 3:04 PM" href="#/e/x" onRemove={onRemove} />);
+    expect(ref.current?.dataset.kind).toBe('ref');
+    expect(screen.getByRole('link', { name: 'Build 1482' }).getAttribute('href')).toBe('#/e/x');
+    expect(screen.getByText('as of 3:04 PM')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Build 1482' }));
+    expect(onRemove).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows an error in place of meta, and no remove button without onRemove', () => {
+    const { container } = render(<ChatAttachment kind="pdf" title="scan.pdf" meta="12 MB" error="Too big" />);
+    expect(screen.getByRole('alert').textContent).toBe('Too big');
+    expect(screen.queryByText('12 MB')).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
+    expect((container.firstChild as HTMLElement).dataset.state).toBe('error');
+  });
+});
+
+describe('ChatQuestionCard', () => {
+  const options = [{ label: 'A table', description: 'One row each' }, { label: 'A summary' }];
+
+  it('keeps Submit off until a choice, then submits the label', () => {
+    const onSubmit = vi.fn();
+    render(<ChatQuestionCard header="Format" question="Which one?" options={options} onSubmit={onSubmit} onSkip={() => undefined} />);
+    const submit = screen.getByRole('button', { name: 'Submit' }) as HTMLButtonElement;
+    expect(submit.disabled).toBe(true);
+    fireEvent.click(screen.getByRole('radio', { name: /A summary/ }));
+    expect(submit.disabled).toBe(false);
+    fireEvent.click(submit);
+    expect(onSubmit).toHaveBeenCalledWith(['A summary']);
+  });
+
+  it('submits the Other text, and only when it is not blank', () => {
+    const onSubmit = vi.fn();
+    render(<ChatQuestionCard question="Which one?" options={options} onSubmit={onSubmit} />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Other' }));
+    const submit = screen.getByRole('button', { name: 'Submit' }) as HTMLButtonElement;
+    expect(submit.disabled).toBe(true);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Other' }), { target: { value: '  A chart ' } });
+    fireEvent.click(submit);
+    expect(onSubmit).toHaveBeenCalledWith(['A chart']);
+    expect(screen.queryByRole('button', { name: 'Skip' })).toBeNull();
+  });
+
+  it('lets several be picked with multiSelect', () => {
+    const onSubmit = vi.fn();
+    render(<ChatQuestionCard question="Which?" options={options} multiSelect onSubmit={onSubmit} />);
+    fireEvent.click(screen.getByRole('checkbox', { name: /A table/ }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /A summary/ }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /A table/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Submit' }));
+    expect(onSubmit).toHaveBeenCalledWith(['A summary']);
+  });
+
+  it('shows an answer read-only, and Skipped for an empty one', () => {
+    const { rerender, container } = render(<ChatQuestionCard question="Which?" options={options} onSubmit={() => undefined} answered={['A table']} />);
+    expect((container.firstChild as HTMLElement).dataset.state).toBe('answered');
+    expect(screen.getByText('A table')).toBeTruthy();
+    expect(screen.queryByRole('button')).toBeNull();
+    rerender(<ChatQuestionCard question="Which?" options={options} onSubmit={() => undefined} answered={[]} />);
+    expect(screen.getByText('Skipped')).toBeTruthy();
+  });
+
+  it('questionAnswers keeps order and drops a blank Other', () => {
+    expect(questionAnswers(['b', 'o', 'a'], ' x ', 'o')).toEqual(['b', 'x', 'a']);
+    expect(questionAnswers(['o'], '   ', 'o')).toEqual([]);
+  });
+});
+
 describe('ChatComposer', () => {
   afterEach(() => vi.restoreAllMocks());
   const box = () => screen.getByRole('textbox', { name: 'Message' }) as HTMLTextAreaElement;
@@ -474,5 +549,14 @@ describe('server render', () => {
     expect(html.length).toBeGreaterThan(0);
     expect(errors).not.toHaveBeenCalled();
     errors.mockRestore();
+  });
+});
+
+describe('ChatComposer attachments', () => {
+  it('renders the attachments row inside the box only when given', () => {
+    const { container, rerender } = render(<ChatComposer onSend={() => undefined} />);
+    expect(container.querySelector('[data-composer-attachments]')).toBeNull();
+    rerender(<ChatComposer onSend={() => undefined} attachments={<ChatAttachment kind="image" title="a.png" />} />);
+    expect(container.querySelector('[data-composer-attachments]')?.textContent).toContain('a.png');
   });
 });

@@ -603,6 +603,9 @@ export const chatCases: Record<string, Case> = {
     <chat.ChatApprovalCard tool="report.send" lines={[['Action', 'Send report']]} expiresAt={NOW + 300_000} onReview={noop} onDeny={noop} />
   ),
   ChatResultCard: () => <chat.ChatResultCard title="Builds">Five builds, all green.</chat.ChatResultCard>,
+  PaperclipIcon: () => <chat.PaperclipIcon size={16} />,
+  ChatAttachment: () => <chat.ChatAttachment kind="pdf" title="report.pdf" meta="1 MB" onRemove={() => undefined} />,
+  ChatQuestionCard: () => <chat.ChatQuestionCard question="Which one?" options={[{ label: 'A' }, { label: 'B' }]} onSubmit={() => undefined} onSkip={() => undefined} />,
   ChatComposer: () => <chat.ChatComposer onSend={noop} suggestions={['Summarize the build log']} />,
   Markdown: () => <chat.Markdown source={'# Notes\n\n- one\n- two\n\n| a | b |\n| - | - |\n| `x` | 1 |'} />,
 };

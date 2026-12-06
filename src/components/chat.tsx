@@ -3,6 +3,7 @@ import {
   Fragment,
   useEffect,
   useRef,
+  useId,
   useState,
   type ComponentPropsWithoutRef,
   type KeyboardEvent,
@@ -15,16 +16,18 @@ import {
   approvalMinutesLeft,
   canSendChat,
   chatSecondsText,
+  questionAnswers,
   STREAM_CARET,
   STREAM_CARET_AFTER,
   toolCallTotals,
+  type ChatAttachmentKind,
   type ToolCallState,
 } from './chat-classes';
 import { setRef } from './forms-classes';
 import { Disclosure } from './display';
 import { Textarea } from './forms';
-import { ArrowUpIcon, CheckIcon, ClockIcon, LoaderIcon, SparkIcon, StopIcon, XIcon } from './icons';
-import { Button, IconButton } from './primitives';
+import { ArrowUpIcon, CheckIcon, ClockIcon, FileIcon, ImageIcon, LinkIcon, LoaderIcon, SparkIcon, StopIcon, XIcon } from './icons';
+import { Button, IconButton, Input } from './primitives';
 import { useStrings } from './provider';
 import { CHAT_STRINGS } from './strings';
 
@@ -356,6 +359,8 @@ export interface ChatApprovalCardProps extends Omit<ComponentPropsWithoutRef<'di
 }
 
 const CLOCK_MS = 15_000;
+/** The Other row's internal value in ChatQuestionCard; never shown. */
+const OTHER = '\u0000other';
 
 /** An action waiting for the person's decision, shown in the thread. Pending: a warn border, the title, a badge,
  *  the tool, label and value rows, "Expires in {m} min", and Review (primary) and Deny buttons, 44px on touch.
@@ -480,6 +485,220 @@ export function ChatResultCard({ title, icon, actions, children, className, ref,
 }
 
 // ---------------------------------------------------------------------------------
+// ChatAttachment
+// ---------------------------------------------------------------------------------
+
+export interface ChatAttachmentProps extends Omit<ComponentPropsWithoutRef<'div'>, 'title' | 'children'> {
+  /** The root element. */
+  ref?: Ref<HTMLDivElement>;
+  /** What is attached: an image, a PDF, a text file, or a reference to something in the app. Picks the icon. */
+  kind: ChatAttachmentKind;
+  /** The file name or the thing's title, truncated to one line. */
+  title: string;
+  /** A quieter line after the title (a size, "as of 3:04 PM"). */
+  meta?: ReactNode;
+  /** Opens the attachment. Set: the title is a link. */
+  href?: string;
+  /** A small preview (an image element) shown in place of the icon. */
+  thumbnail?: ReactNode;
+  /** Shows a remove button (a draft before sending). Its name is strings.chatRemoveAttachment(title). */
+  onRemove?: () => void;
+  /** Still uploading: a spinner in place of the icon. */
+  busy?: boolean;
+  /** An error in place of meta (too big, the wrong type); the chip turns red. */
+  error?: ReactNode;
+}
+
+const ATTACHMENT_ICONS: Record<ChatAttachmentKind, (p: { size?: number }) => ReactNode> = {
+  image: ImageIcon,
+  pdf: FileIcon,
+  text: FileIcon,
+  ref: LinkIcon,
+};
+
+/** A file or a reference attached to a message: an icon (or a thumbnail), the title on one line, a quieter meta
+ *  line or an error, and an optional remove button that is 44px on touch. At most 16rem wide. The root carries
+ *  `data-kind`. */
+export function ChatAttachment({ kind, title, meta, href, thumbnail, onRemove, busy = false, error, className, ref, ...rest }: ChatAttachmentProps) {
+  const strings = useStrings(CHAT_STRINGS);
+  const Icon = ATTACHMENT_ICONS[kind];
+  const name = href ? (
+    <a href={href} className="block truncate text-th-hi hover:text-th-accent hover:underline focus-visible:outline-2 focus-visible:outline-th-accent">
+      {title}
+    </a>
+  ) : (
+    <span className="block truncate text-th-hi">{title}</span>
+  );
+  return (
+    <div
+      ref={ref}
+      data-kind={kind}
+      data-state={error != null ? 'error' : busy ? 'busy' : undefined}
+      className={cn(
+        'inline-flex max-w-64 min-w-0 items-center gap-2 rounded-lg border bg-th-surface py-1 ps-1.5 text-xs',
+        onRemove ? 'pe-0.5' : 'pe-2.5',
+        error != null ? 'border-th-loss' : 'border-th-line',
+        className,
+      )}
+      {...rest}
+    >
+      <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-md bg-th-elevated text-th-hi3 [&>img]:size-full [&>img]:object-cover">
+        {busy ? <LoaderIcon size={16} className="animate-spin motion-reduce:animate-none" /> : (thumbnail ?? <Icon size={16} />)}
+      </span>
+      <span className="min-w-0 flex-1">
+        {name}
+        {error != null ? (
+          <span role="alert" className="block truncate text-th-loss">{error}</span>
+        ) : meta != null ? (
+          <span className="block truncate text-th-hi3">{meta}</span>
+        ) : null}
+      </span>
+      {onRemove ? (
+        <button
+          type="button"
+          aria-label={strings.chatRemoveAttachment(title)}
+          title={strings.chatRemoveAttachment(title)}
+          onClick={onRemove}
+          className="grid size-8 shrink-0 place-items-center rounded-md text-th-hi3 transition-colors hover:bg-th-elevated hover:text-th-hi focus-visible:outline-2 focus-visible:outline-th-accent pointer-coarse:size-11 forced-colors:text-[ButtonText]"
+        >
+          <XIcon size={14} />
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------
+// ChatQuestionCard
+// ---------------------------------------------------------------------------------
+
+export interface ChatQuestionOption {
+  label: string;
+  /** A quieter line under the label. */
+  description?: string;
+}
+
+export interface ChatQuestionCardProps extends Omit<ComponentPropsWithoutRef<'div'>, 'title' | 'children' | 'onSubmit'> {
+  /** The root element. */
+  ref?: Ref<HTMLDivElement>;
+  /** A short label over the question ("Auth method"). */
+  header?: ReactNode;
+  /** The question itself. */
+  question: ReactNode;
+  /** The choices, usually 2 to 4. An "Other" row with a text field is always added after them. */
+  options: readonly ChatQuestionOption[];
+  /** Checkboxes instead of radios. */
+  multiSelect?: boolean;
+  /** Called with the chosen labels (the Other text in place of "Other"). */
+  onSubmit: (answers: string[]) => void;
+  /** Skip handler. Omitted: no Skip button. */
+  onSkip?: () => void;
+  /** Turns the card off (sending the answer). */
+  disabled?: boolean;
+  /** The answer already given: the card shows it read-only with no buttons. An empty array reads "Skipped". */
+  answered?: readonly string[];
+}
+
+/** A question from the assistant with choices: a header, the question, options as radios (or checkboxes with
+ *  `multiSelect`), an Other row with a text field, and Submit (off until something is chosen) and Skip. Every row
+ *  is a 44px target on touch. Answered: the answer read-only. The root carries `data-state`. */
+export function ChatQuestionCard({
+  header,
+  question,
+  options,
+  multiSelect = false,
+  onSubmit,
+  onSkip,
+  disabled = false,
+  answered,
+  className,
+  ref,
+  ...rest
+}: ChatQuestionCardProps) {
+  const strings = useStrings(CHAT_STRINGS);
+  const name = useId();
+  const [picked, setPicked] = useState<readonly string[]>([]);
+  const [other, setOther] = useState('');
+  const answers = questionAnswers(picked, other, OTHER);
+  const done = answered !== undefined;
+  const toggle = (label: string, on: boolean) =>
+    setPicked((cur) => (multiSelect ? (on ? [...cur.filter((x) => x !== label), label] : cur.filter((x) => x !== label)) : on ? [label] : cur));
+  const rows = [...options, { label: OTHER, description: undefined }];
+  return (
+    <div
+      ref={ref}
+      role="group"
+      data-state={done ? 'answered' : 'pending'}
+      className={cn('min-w-0 overflow-hidden rounded-lg border', done ? 'border-th-line bg-th-surface' : 'border-th-accent/60 bg-th-surface', className)}
+      {...rest}
+    >
+      <div className="min-w-0 border-b border-th-line px-3 py-2">
+        {header != null ? <div className="text-xs font-medium text-th-hi3">{header}</div> : null}
+        <div className="text-sm font-semibold text-th-hi [overflow-wrap:anywhere]">{question}</div>
+      </div>
+      {done ? (
+        <div className="px-3 py-2.5 text-sm text-th-hi2 [overflow-wrap:anywhere]">
+          {answered.length ? answered.join(', ') : strings.chatQuestionSkipped}
+        </div>
+      ) : (
+        <>
+          <div className="flex flex-col py-1">
+            {rows.map((o) => {
+              const isOther = o.label === OTHER;
+              const checked = picked.includes(o.label);
+              return (
+                <label
+                  key={o.label}
+                  className={cn(
+                    'flex min-h-10 cursor-pointer items-start gap-2.5 px-3 py-2 hover:bg-th-elevated pointer-coarse:min-h-11',
+                    disabled && 'pointer-events-none opacity-60',
+                  )}
+                >
+                  <input
+                    type={multiSelect ? 'checkbox' : 'radio'}
+                    name={name}
+                    checked={checked}
+                    disabled={disabled}
+                    onChange={(e) => toggle(o.label, e.target.checked)}
+                    className="mt-0.5 size-4 shrink-0 accent-th-accent"
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm text-th-hi [overflow-wrap:anywhere]">{isOther ? strings.chatQuestionOther : o.label}</span>
+                    {o.description ? <span className="block text-xs text-th-hi3 [overflow-wrap:anywhere]">{o.description}</span> : null}
+                  </span>
+                </label>
+              );
+            })}
+            {picked.includes(OTHER) ? (
+              <div className="px-3 pb-2 ps-9">
+                <Input
+                  value={other}
+                  onChange={(e) => setOther(e.target.value)}
+                  disabled={disabled}
+                  maxLength={2000}
+                  aria-label={strings.chatQuestionOther}
+                  placeholder={strings.chatQuestionOtherPlaceholder}
+                />
+              </div>
+            ) : null}
+          </div>
+          <div className="flex flex-wrap items-center gap-2 border-t border-th-line px-3 py-2">
+            <Button variant="primary" size="sm" disabled={disabled || answers.length === 0} onClick={() => onSubmit(answers)}>
+              {strings.chatQuestionSubmit}
+            </Button>
+            {onSkip ? (
+              <Button variant="ghost" size="sm" disabled={disabled} onClick={onSkip}>
+                {strings.chatQuestionSkip}
+              </Button>
+            ) : null}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------
 // ChatComposer
 // ---------------------------------------------------------------------------------
 
@@ -511,6 +730,8 @@ export interface ChatComposerProps
   maxLength?: number;
   /** The start of the toolbar under the box (attach, a model picker). */
   tools?: ReactNode;
+  /** A wrapping row inside the box, above the text (ChatAttachment chips of a draft). */
+  attachments?: ReactNode;
   /** The end of the toolbar, before Send. */
   trailing?: ReactNode;
   /** The box's accessible name. Default: strings.chatMessage ("Message"). */
@@ -533,6 +754,7 @@ export function ChatComposer({
   suggestions,
   maxLength = 100_000,
   tools,
+  attachments,
   trailing,
   label,
   textareaRef,
@@ -586,6 +808,7 @@ export function ChatComposer({
         </div>
       ) : null}
       <div className="min-w-0 rounded-2xl border border-th-line-control bg-th-surface shadow-sm transition-colors focus-within:border-th-accent forced-colors:focus-within:outline-2 forced-colors:focus-within:outline-[Highlight]">
+        {attachments != null ? <div data-composer-attachments="" className="flex min-w-0 flex-wrap gap-1.5 px-2 pt-2">{attachments}</div> : null}
         <Textarea
           ref={(node) => {
             box.current = node;

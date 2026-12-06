@@ -49,3 +49,17 @@ export function approvalCardClass(state: 'pending' | 'approved' | 'denied' | 'ex
     ? 'border-th-warn/60 bg-th-surface forced-colors:border-[Highlight]'
     : 'border-th-line bg-th-surface text-th-hi3';
 }
+
+/** What a ChatAttachment holds: picks its icon. */
+export type ChatAttachmentKind = 'image' | 'pdf' | 'text' | 'ref';
+
+/** The answers a ChatQuestionCard submits: the picked labels in order, with the Other row replaced by its trimmed
+ *  text, or dropped when that text is blank. */
+export function questionAnswers(picked: readonly string[], other: string, otherValue: string): string[] {
+  const out: string[] = [];
+  for (const p of picked) {
+    if (p !== otherValue) out.push(p);
+    else if (other.trim()) out.push(other.trim());
+  }
+  return out;
+}
