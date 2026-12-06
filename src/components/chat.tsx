@@ -1,0 +1,573 @@
+'use client';
+import {
+  Fragment,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentPropsWithoutRef,
+  type KeyboardEvent,
+  type ReactNode,
+  type Ref,
+} from 'react';
+import { cn } from '../cn';
+import {
+  approvalCardClass,
+  approvalMinutesLeft,
+  canSendChat,
+  chatSecondsText,
+  STREAM_CARET,
+  STREAM_CARET_AFTER,
+  toolCallTotals,
+  type ToolCallState,
+} from './chat-classes';
+import { setRef } from './forms-classes';
+import { Disclosure } from './display';
+import { Textarea } from './forms';
+import { ArrowUpIcon, CheckIcon, ClockIcon, LoaderIcon, SparkIcon, StopIcon, XIcon } from './icons';
+import { Button, IconButton } from './primitives';
+import { useStrings } from './provider';
+import { CHAT_STRINGS } from './strings';
+
+export {
+  approvalCardClass,
+  approvalMinutesLeft,
+  canSendChat,
+  chatSecondsText,
+  toolCallTotals,
+} from './chat-classes';
+export type { ToolCallState } from './chat-classes';
+
+// ---------------------------------------------------------------------------------
+// Turns
+// ---------------------------------------------------------------------------------
+
+export interface UserTurnProps extends Omit<ComponentPropsWithoutRef<'div'>, 'children'> {
+  /** The root element. */
+  ref?: Ref<HTMLDivElement>;
+  /** What the person wrote. */
+  children: ReactNode;
+  /** A small line under the bubble (a time, "Edited"). */
+  when?: ReactNode;
+}
+
+/** One message from the person: a bubble on the end side with an optional line under it. */
+export function UserTurn({ children, when, className, ref, ...rest }: UserTurnProps) {
+  return (
+    <div ref={ref} className={cn('flex min-w-0 flex-col items-end gap-1', className)} {...rest}>
+      <div className="max-w-[min(36rem,88%)] min-w-0 whitespace-pre-wrap rounded-2xl rounded-ee-md bg-th-elevated px-3.5 py-2 text-sm leading-relaxed text-th-hi [overflow-wrap:anywhere] forced-colors:border forced-colors:border-[CanvasText]">
+        {children}
+      </div>
+      {when != null && when !== false ? <span className="text-xs text-th-hi3">{when}</span> : null}
+    </div>
+  );
+}
+
+export interface AssistantMarkProps extends Omit<ComponentPropsWithoutRef<'span'>, 'children'> {
+  /** The root element. */
+  ref?: Ref<HTMLSpanElement>;
+  /** Width and height in px. Default 24. */
+  size?: number;
+}
+
+/** The assistant's mark: a spark on an accent-soft tile. Decorative (aria-hidden). */
+export function AssistantMark({ size = 24, className, style, ref, ...rest }: AssistantMarkProps) {
+  return (
+    <span
+      ref={ref}
+      aria-hidden="true"
+      className={cn('grid shrink-0 place-items-center rounded-md bg-th-accent-soft text-th-accent forced-colors:border forced-colors:border-[CanvasText]', className)}
+      style={{ width: size, height: size, ...style }}
+      {...rest}
+    >
+      <SparkIcon size={Math.round(size * 0.62)} />
+    </span>
+  );
+}
+
+export interface AssistantTurnProps extends Omit<ComponentPropsWithoutRef<'div'>, 'children'> {
+  /** The root element. */
+  ref?: Ref<HTMLDivElement>;
+  /** The reply: Markdown, ChatThinking, ToolCallGroup, cards, in order. */
+  children: ReactNode;
+  /** The name over the reply. Default: strings.chatAssistant ("Assistant"). */
+  name?: ReactNode;
+  /** A small line after the name (the model, a time, the cost). */
+  meta?: ReactNode;
+  /** The avatar. Default: <AssistantMark />. */
+  mark?: ReactNode;
+  /** The reply is still arriving: shows a caret after the last text and sets aria-busy. */
+  streaming?: boolean;
+}
+
+/** One reply from the assistant: its mark, a name line and the content column. While `streaming`, a blinking caret
+ *  follows the last text (at the end of the last Markdown paragraph) and the content column is aria-busy. */
+export function AssistantTurn({ children, name, meta, mark, streaming = false, className, ref, ...rest }: AssistantTurnProps) {
+  const strings = useStrings(CHAT_STRINGS);
+  return (
+    <div ref={ref} data-state={streaming ? 'streaming' : 'done'} className={cn('flex min-w-0 gap-3', className)} {...rest}>
+      {mark === undefined ? <AssistantMark /> : mark}
+      <div className="min-w-0 flex-1">
+        <div className="mb-1 flex min-h-6 flex-wrap items-center gap-x-2 text-xs text-th-hi3">
+          <span className="font-semibold text-th-hi2">{name ?? strings.chatAssistant}</span>
+          {meta}
+        </div>
+        <div aria-busy={streaming || undefined} className={cn('min-w-0 space-y-2.5 text-sm leading-relaxed text-th-hi', streaming && STREAM_CARET_AFTER)}>
+          {children}
+          {streaming ? <span aria-hidden="true" data-chat-caret="" className={STREAM_CARET} /> : null}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------
+// ChatThinking
+// ---------------------------------------------------------------------------------
+
+export interface ChatThinkingProps extends Omit<ComponentPropsWithoutRef<'details'>, 'children' | 'open' | 'onToggle'> {
+  /** The `details` element. */
+  ref?: Ref<HTMLDetailsElement>;
+  /** The thinking text (a Markdown block or plain text). */
+  children: ReactNode;
+  /** How long the model thought; the summary reads "Thought for {seconds}s". */
+  seconds?: number;
+  /** Still thinking: the summary reads "Thinking…". */
+  streaming?: boolean;
+  /** Starts open. Default false. */
+  defaultOpen?: boolean;
+}
+
+/** The model's thinking, collapsed under one quiet line: "Thinking…" while it streams, "Thought for 4s" after, or
+ *  "Thinking" with no duration. Built on Disclosure size sm. */
+export function ChatThinking({ children, seconds, streaming = false, defaultOpen = false, className, ref, ...rest }: ChatThinkingProps) {
+  const strings = useStrings(CHAT_STRINGS);
+  const summary = streaming
+    ? strings.chatThinkingLive
+    : seconds !== undefined
+      ? strings.chatThoughtFor(Math.max(0, Math.round(seconds)))
+      : strings.chatThinking;
+  return (
+    <Disclosure
+      ref={ref}
+      size="sm"
+      defaultOpen={defaultOpen}
+      summary={<span aria-live={streaming ? 'polite' : undefined}>{summary}</span>}
+      className={className}
+      {...rest}
+    >
+      <div className="whitespace-pre-wrap border-s-2 border-th-line ps-3 text-xs italic leading-relaxed text-th-hi3 [overflow-wrap:anywhere]">
+        {children}
+      </div>
+    </Disclosure>
+  );
+}
+
+// ---------------------------------------------------------------------------------
+// ToolCallGroup
+// ---------------------------------------------------------------------------------
+
+/** One tool call in a ToolCallGroup. */
+export interface ToolCall {
+  /** Stable key for the row. */
+  id: string;
+  /** The tool's name, shown in monospace. */
+  name: string;
+  /** A short line about the input (hidden under 640px). */
+  detail?: string;
+  /** How long the call took, in milliseconds. */
+  ms?: number;
+  /** running, ok, error, or waiting (for an approval). */
+  state: ToolCallState;
+  /** A 14px icon before the name. */
+  icon?: ReactNode;
+}
+
+export interface ToolCallGroupProps extends Omit<ComponentPropsWithoutRef<'div'>, 'children'> {
+  /** The root element. */
+  ref?: Ref<HTMLDivElement>;
+  /** The calls, in order. With none, nothing renders. */
+  calls: readonly ToolCall[];
+  /** Starts open. Default false. */
+  defaultOpen?: boolean;
+}
+
+function ToolStateGlyph({ state, strings }: { state: ToolCallState; strings: typeof CHAT_STRINGS }) {
+  const label =
+    state === 'running' ? strings.chatToolRunning : state === 'ok' ? strings.chatToolOk : state === 'error' ? strings.chatToolError : strings.chatToolWaiting;
+  const icon =
+    state === 'running' ? (
+      <LoaderIcon size={14} className="animate-spin text-th-accent motion-reduce:animate-none" />
+    ) : state === 'ok' ? (
+      <CheckIcon size={14} className="text-th-ok" />
+    ) : state === 'error' ? (
+      <XIcon size={14} className="text-th-loss" />
+    ) : (
+      <ClockIcon size={14} className="text-th-warn" />
+    );
+  return (
+    <span className="grid size-4 shrink-0 place-items-center" data-state={state}>
+      {icon}
+      <span className="sr-only">{label}</span>
+    </span>
+  );
+}
+
+/** The tool calls of one reply, collapsed under "Used 3 tools" (or "Using 3 tools" while any runs) with the total
+ *  time. Open, one row per call: icon, monospace name, detail (from 640px), duration and a state glyph with a
+ *  screen reader label. Renders nothing with no calls. */
+export function ToolCallGroup({ calls, defaultOpen = false, className, ref, ...rest }: ToolCallGroupProps) {
+  const strings = useStrings(CHAT_STRINGS);
+  if (!calls.length) return null;
+  const { running, totalMs } = toolCallTotals(calls);
+  const label = running ? strings.chatUsingTools(calls.length) : strings.chatUsedTools(calls.length);
+  return (
+    <div
+      ref={ref}
+      data-state={running ? 'running' : 'done'}
+      className={cn('min-w-0 rounded-lg border border-th-line px-3', className)}
+      {...rest}
+    >
+      <Disclosure
+        size="sm"
+        defaultOpen={defaultOpen}
+        summary={
+          <span className="flex min-w-0 items-center gap-2">
+            <span className="min-w-0 truncate">{label}</span>
+            {totalMs > 0 ? <span className="ms-auto shrink-0 tabular-nums">{strings.chatSeconds(chatSecondsText(totalMs))}</span> : null}
+          </span>
+        }
+        className="[&>div]:-ms-3 [&>div]:-me-3 [&>div]:pb-0 [&>div]:ps-0 [&>div]:pt-0"
+      >
+        <ul className="border-t border-th-line">
+          {calls.map((c) => (
+            <li key={c.id} data-state={c.state} className="flex min-h-9 min-w-0 items-center gap-2 border-b border-th-line px-3 text-xs last:border-b-0">
+              {c.icon != null ? (
+                <span aria-hidden="true" className="shrink-0 text-th-hi3 [&>svg]:size-3.5">
+                  {c.icon}
+                </span>
+              ) : null}
+              <code className="min-w-0 shrink truncate font-mono text-th-hi">{c.name}</code>
+              {c.detail ? <span className="hidden min-w-0 flex-1 truncate text-th-hi3 sm:inline">{c.detail}</span> : null}
+              <span className="ms-auto flex shrink-0 items-center gap-2">
+                {typeof c.ms === 'number' ? <span className="tabular-nums text-th-hi3">{strings.chatMilliseconds(Math.round(c.ms))}</span> : null}
+                <ToolStateGlyph state={c.state} strings={strings} />
+              </span>
+            </li>
+          ))}
+        </ul>
+      </Disclosure>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------
+// ChatApprovalCard
+// ---------------------------------------------------------------------------------
+
+export interface ChatApprovalCardProps extends Omit<ComponentPropsWithoutRef<'div'>, 'title' | 'children'> {
+  /** The root element. */
+  ref?: Ref<HTMLDivElement>;
+  /** The title while pending. Default: strings.chatApprovalWaiting ("Waiting for your approval"). Decided cards
+   *  always read Approved, Denied or Expired. */
+  title?: ReactNode;
+  /** A pill after the title (the action's tier). */
+  badge?: ReactNode;
+  /** The tool's name, shown in monospace at every width: on its own line under the title under 640px, on the end
+   *  side from 640px. */
+  tool?: ReactNode;
+  /** Label and value rows about the action. */
+  lines?: readonly (readonly [ReactNode, ReactNode])[];
+  /** Epoch ms when the request expires; a pending card shows "Expires in {m} min". */
+  expiresAt?: number;
+  /** The clock for the expiry text (epoch ms). Default: the browser's clock, read after mount and every 15
+   *  seconds, so the server and the first client render show no expiry text. */
+  now?: number;
+  /** pending (default), approved, denied or expired. */
+  state?: 'pending' | 'approved' | 'denied' | 'expired';
+  /** Review handler (opens the approval sheet). Omitted: no Review button. */
+  onReview?: () => void;
+  /** Deny handler. Omitted: no Deny button. */
+  onDeny?: () => void;
+  /** Default: strings.chatReview ("Review"). */
+  reviewLabel?: ReactNode;
+  /** Default: strings.chatDeny ("Deny"). */
+  denyLabel?: ReactNode;
+}
+
+const CLOCK_MS = 15_000;
+
+/** An action waiting for the person's decision, shown in the thread. Pending: a warn border, the title, a badge,
+ *  the tool, label and value rows, "Expires in {m} min", and Review (primary) and Deny buttons, 44px on touch.
+ *  Approved, denied or expired: muted, the title says so and the buttons are gone. The root carries
+ *  `data-state`. */
+export function ChatApprovalCard({
+  title,
+  badge,
+  tool,
+  lines,
+  expiresAt,
+  now,
+  state = 'pending',
+  onReview,
+  onDeny,
+  reviewLabel,
+  denyLabel,
+  className,
+  ref,
+  ...rest
+}: ChatApprovalCardProps) {
+  const strings = useStrings(CHAT_STRINGS);
+  const pending = state === 'pending';
+  const [clock, setClock] = useState<number | undefined>(undefined);
+  const ticking = pending && expiresAt !== undefined && now === undefined;
+  useEffect(() => {
+    if (!ticking) return;
+    const tick = () => setClock(Date.now());
+    // The first read runs right after mount (not during render), so the server and the first client render agree.
+    const first = window.setTimeout(tick, 0);
+    const id = window.setInterval(tick, CLOCK_MS);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(id);
+    };
+  }, [ticking]);
+  const at = now ?? clock;
+  const minutes = pending && expiresAt !== undefined && at !== undefined ? approvalMinutesLeft(expiresAt, at) : undefined;
+  const heading = pending
+    ? (title ?? strings.chatApprovalWaiting)
+    : state === 'approved'
+      ? strings.chatApprovalApproved
+      : state === 'denied'
+        ? strings.chatApprovalDenied
+        : strings.chatApprovalExpired;
+  const hasButtons = pending && (!!onReview || !!onDeny);
+  return (
+    <div
+      ref={ref}
+      role="group"
+      data-state={state}
+      className={cn('min-w-0 overflow-hidden rounded-lg border', approvalCardClass(state), className)}
+      {...rest}
+    >
+      <div className={cn('flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-th-line px-3 py-2', pending && 'bg-th-warn-soft')}>
+        <span className={cn('text-sm font-semibold', pending ? 'text-th-hi' : 'text-th-hi2')}>{heading}</span>
+        {badge}
+        {tool != null ? <code className="min-w-0 basis-full truncate font-mono text-xs text-th-hi2 sm:ms-auto sm:basis-auto">{tool}</code> : null}
+      </div>
+      {lines && lines.length ? (
+        <dl className="grid grid-cols-[minmax(0,6.5rem)_minmax(0,1fr)] gap-x-3 gap-y-1 px-3 py-2.5 text-xs">
+          {lines.map(([k, v], i) => (
+            <Fragment key={i}>
+              <dt className="min-w-0 text-th-hi3 [overflow-wrap:anywhere]">{k}</dt>
+              <dd className={cn('min-w-0 [overflow-wrap:anywhere]', pending ? 'text-th-hi' : 'text-th-hi3')}>{v}</dd>
+            </Fragment>
+          ))}
+        </dl>
+      ) : null}
+      {hasButtons || minutes !== undefined ? (
+        <div className="flex flex-wrap items-center gap-2 border-t border-th-line px-3 py-2">
+          {onReview ? (
+            <Button variant="primary" size="sm" onClick={onReview}>
+              {reviewLabel ?? strings.chatReview}
+            </Button>
+          ) : null}
+          {onDeny ? (
+            <Button variant="ghost" size="sm" onClick={onDeny}>
+              {denyLabel ?? strings.chatDeny}
+            </Button>
+          ) : null}
+          {minutes !== undefined ? <span className="ms-auto text-xs tabular-nums text-th-hi3">{strings.chatApprovalExpiresIn(minutes)}</span> : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------
+// ChatResultCard
+// ---------------------------------------------------------------------------------
+
+export interface ChatResultCardProps extends Omit<ComponentPropsWithoutRef<'div'>, 'title' | 'children'> {
+  /** The root element. */
+  ref?: Ref<HTMLDivElement>;
+  /** What the result is ("Open pull requests"). */
+  title: ReactNode;
+  /** A 16px icon before the title. */
+  icon?: ReactNode;
+  /** Buttons on the end side of the header (Save, Pin). */
+  actions?: ReactNode;
+  /** The result: a list, a table, a chart. */
+  children: ReactNode;
+}
+
+/** A tool's result shown inline in a reply: a header with an icon, the title and actions, over the content. */
+export function ChatResultCard({ title, icon, actions, children, className, ref, ...rest }: ChatResultCardProps) {
+  return (
+    <div ref={ref} className={cn('min-w-0 overflow-hidden rounded-lg border border-th-line bg-th-surface', className)} {...rest}>
+      <div className="flex min-h-10 min-w-0 items-center gap-2 border-b border-th-line px-3 py-1.5">
+        {icon != null ? (
+          <span aria-hidden="true" className="shrink-0 text-th-hi3 [&>svg]:size-4">
+            {icon}
+          </span>
+        ) : null}
+        <span className="line-clamp-2 min-w-0 flex-1 text-sm font-semibold text-th-hi [overflow-wrap:anywhere]">{title}</span>
+        {actions != null ? <span className="flex shrink-0 items-center gap-1">{actions}</span> : null}
+      </div>
+      <div className="min-w-0 px-3 py-2.5 text-sm text-th-hi2">{children}</div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------
+// ChatComposer
+// ---------------------------------------------------------------------------------
+
+export interface ChatComposerProps
+  extends Omit<ComponentPropsWithoutRef<'div'>, 'children' | 'defaultValue' | 'onChange' | 'placeholder'> {
+  /** The root element. */
+  ref?: Ref<HTMLDivElement>;
+  /** The textarea, to focus it. */
+  textareaRef?: Ref<HTMLTextAreaElement>;
+  /** Controlled text; pair it with onValueChange. */
+  value?: string;
+  /** Starting text (uncontrolled). */
+  defaultValue?: string;
+  /** Called with the new text on every change. */
+  onValueChange?: (value: string) => void;
+  /** Called with the text when the person sends it (Enter or the Send button). Uncontrolled, the box clears. */
+  onSend: (text: string) => void;
+  /** Called by the Stop button while busy. */
+  onStop?: () => void;
+  /** A reply is running: the Send button becomes Stop and Enter does not send. */
+  busy?: boolean;
+  /** Turns the box and its buttons off. */
+  disabled?: boolean;
+  /** Placeholder text. */
+  placeholder?: string;
+  /** Chips above the box; a tap puts the text in the box. */
+  suggestions?: readonly string[];
+  /** The most characters the box takes. Default 100000. */
+  maxLength?: number;
+  /** The start of the toolbar under the box (attach, a model picker). */
+  tools?: ReactNode;
+  /** The end of the toolbar, before Send. */
+  trailing?: ReactNode;
+  /** The box's accessible name. Default: strings.chatMessage ("Message"). */
+  label?: string;
+}
+
+/** The message box of a chat: suggestion chips, a textarea that grows up to 12 lines, and a toolbar with slots and
+ *  the Send button. Enter sends, Shift+Enter adds a line, and Enter while an IME is composing never sends. Send is
+ *  off for blank text; while `busy` it becomes Stop. Controlled or uncontrolled; uncontrolled, it clears after a
+ *  send. */
+export function ChatComposer({
+  value,
+  defaultValue = '',
+  onValueChange,
+  onSend,
+  onStop,
+  busy = false,
+  disabled = false,
+  placeholder,
+  suggestions,
+  maxLength = 100_000,
+  tools,
+  trailing,
+  label,
+  textareaRef,
+  className,
+  ref,
+  ...rest
+}: ChatComposerProps) {
+  const strings = useStrings(CHAT_STRINGS);
+  const [inner, setInner] = useState(defaultValue);
+  const controlled = value !== undefined;
+  const text = controlled ? value : inner;
+  const box = useRef<HTMLTextAreaElement | null>(null);
+  const composing = useRef(false);
+
+  const change = (next: string) => {
+    if (!controlled) setInner(next);
+    onValueChange?.(next);
+  };
+  const send = () => {
+    if (!canSendChat(text, busy, disabled)) return;
+    onSend(text);
+    if (!controlled) setInner('');
+  };
+  const onKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key !== 'Enter' || e.shiftKey) return;
+    // keyCode 229 is the IME's own Enter in browsers that do not set isComposing.
+    if (composing.current || e.nativeEvent.isComposing || e.keyCode === 229) return;
+    e.preventDefault();
+    send();
+  };
+  const ready = canSendChat(text, busy, disabled);
+
+  return (
+    <div ref={ref} data-state={busy ? 'busy' : 'idle'} data-disabled={disabled ? '' : undefined} className={cn('flex min-w-0 flex-col gap-2', className)} {...rest}>
+      {suggestions && suggestions.length ? (
+        <div role="group" aria-label={strings.chatSuggestions} className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5">
+          {suggestions.map((s) => (
+            <button
+              key={s}
+              type="button"
+              disabled={disabled}
+              onClick={() => {
+                change(s);
+                box.current?.focus();
+              }}
+              className="inline-flex min-h-8 max-w-[80vw] shrink-0 items-center truncate rounded-full border border-th-line px-3 text-xs text-th-hi2 transition-colors hover:border-th-accent hover:text-th-accent disabled:pointer-events-none disabled:text-th-ghost pointer-coarse:min-h-11 forced-colors:border-[ButtonText]"
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      <div className="min-w-0 rounded-2xl border border-th-line-control bg-th-surface shadow-sm transition-colors focus-within:border-th-accent forced-colors:focus-within:outline-2 forced-colors:focus-within:outline-[Highlight]">
+        <Textarea
+          ref={(node) => {
+            box.current = node;
+            setRef(textareaRef, node);
+          }}
+          value={text}
+          onChange={(e) => change(e.target.value)}
+          onKeyDown={onKeyDown}
+          onCompositionStart={() => {
+            composing.current = true;
+          }}
+          onCompositionEnd={() => {
+            composing.current = false;
+          }}
+          rows={2}
+          autoGrow={{ maxRows: 12 }}
+          maxLength={maxLength}
+          disabled={disabled}
+          placeholder={placeholder}
+          aria-label={label ?? strings.chatMessage}
+          className="rounded-2xl border-0 bg-transparent px-4 pt-3 hover:border-0 focus:ring-0"
+        />
+        <div className="flex min-w-0 flex-wrap items-center gap-1 px-2 pb-2">
+          {tools != null ? <div className="flex min-w-0 flex-wrap items-center gap-1">{tools}</div> : null}
+          <div className="ms-auto flex min-w-0 items-center gap-1">
+            {trailing}
+            {busy ? (
+              <IconButton label={strings.chatStop} variant="subtle" onClick={onStop} disabled={!onStop || disabled} className="rounded-full">
+                <StopIcon size={16} />
+              </IconButton>
+            ) : (
+              <IconButton
+                label={strings.chatSend}
+                onClick={send}
+                disabled={!ready}
+                className={cn('rounded-full', ready && 'bg-th-accent text-th-on-accent hover:bg-th-accent/90 hover:text-th-on-accent')}
+              >
+                <ArrowUpIcon size={18} />
+              </IconButton>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

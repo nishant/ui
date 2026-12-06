@@ -339,6 +339,24 @@
       "INBOX_SOURCE_LABELS",
       "Inbox"
     ],
+    "./chat": [
+      "AssistantMark",
+      "AssistantTurn",
+      "ChatApprovalCard",
+      "ChatComposer",
+      "ChatResultCard",
+      "ChatThinking",
+      "MARKDOWN_MAX",
+      "Markdown",
+      "ToolCallGroup",
+      "UserTurn",
+      "approvalMinutesLeft",
+      "canSendChat",
+      "chatSecondsText",
+      "markdownHref",
+      "parseMarkdown",
+      "toolCallTotals"
+    ],
     "./service-tokens": [
       "ServiceTokensSection",
       "useServiceTokens"

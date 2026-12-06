@@ -4,6 +4,13 @@ Every release of `@nish/ui`, newest first. Versions follow semver. Before 1.0, a
 bump (0.x.0) could require apps to change code. From 1.0.0, a major means app code must change,
 a minor adds, and a patch fixes.
 
+## [3.10.0] - 2026-12-06
+
+### Added
+
+- `nish-ui/chat`, the chat kit, on its own subpath so the root entry never carries it (a size budget row checks that). Generic and presentational: the app brings the messages, the transport and the routes, and every string comes from the new chat strings group. `UserTurn` (the person's bubble with a `when` line), `AssistantTurn` (mark, name, `meta` and the reply; `streaming` shows a caret after the last text and sets `aria-busy`), `AssistantMark` (a spark on an accent-soft tile), `ChatThinking` (a small Disclosure that reads "Thinking…", "Thought for {s}s" or "Thinking"), `ToolCallGroup` ("Used {n} tools", or "Using" while one runs, with the total time; one row per `ToolCall` with a monospace name, a detail from 640px, the time and a state glyph with a screen reader label; no calls renders nothing), `ChatApprovalCard` (pending: a warn border, the tool, label and value rows, "Expires in {m} min" from `expiresAt`, and Review and Deny buttons that are 44px on touch; approved, denied and expired: muted, no buttons), `ChatResultCard` (a tool result with a title, icon and actions) and `ChatComposer` (a textarea that grows to 12 lines; Enter sends, Shift+Enter adds a line and Enter during IME composition never sends; Send is off for blank text and becomes Stop while `busy`; suggestion chips, `tools` and `trailing` toolbar slots; controlled or uncontrolled). Helpers `toolCallTotals`, `chatSecondsText`, `approvalMinutesLeft` and `canSendChat`. Docs page at https://design.nish.software/#/components/chat.
+- `Markdown` (in `nish-ui/chat`): safe Markdown rendered by the package's own parser (`parseMarkdown`, no new dependency) into `.nish-prose`. Paragraphs, ATX headings, nested bullet, number and task lists, fenced code with a language label and a copy button, indented code, block quotes, GFM tables and rules; inline code, bold, italic, strikethrough, links and autolinks. Raw HTML is always text. Links are kept only for http, https and mailto (`markdownHref`); external links get `rel="noopener noreferrer nofollow"`, the `linkTarget` (default `_blank`) and a muted `(host)` after text that does not show the host. Images are never loaded: each is a link "Image: {alt}". Input over `MARKDOWN_MAX` (200,000 characters) renders as preformatted text, and a partial reply (an unclosed fence or emphasis) renders without throwing.
+
 ## [3.9.0] - 2026-12-05
 
 ### Added

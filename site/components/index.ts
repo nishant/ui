@@ -64,6 +64,7 @@ import { segmented } from './segmented';
 import { chip } from './chip';
 import { tabs } from './tabs';
 import { inbox } from './inbox';
+import { chatDoc } from './chat';
 import { themeToggle } from './theme-toggle';
 import { appearance } from './appearance';
 import { mountThemeToggleDoc } from './mount-theme-toggle';
@@ -210,6 +211,7 @@ export const COMPONENT_DOCS: ComponentDoc[] = [
   breadcrumbs,
   accordion,
   inbox,
+  chatDoc,
   themeToggle,
   appearance,
   mountThemeToggleDoc,

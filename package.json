@@ -59,6 +59,9 @@
       "inbox": [
         "./dist/inbox.d.ts"
       ],
+      "chat": [
+        "./dist/chat.d.ts"
+      ],
       "service-tokens": [
         "./dist/service-tokens.d.ts"
       ],
@@ -131,6 +134,11 @@
       "types": "./dist/inbox.d.ts",
       "import": "./dist/esm/inbox.js",
       "default": "./dist/esm/inbox.js"
+    },
+    "./chat": {
+      "types": "./dist/chat.d.ts",
+      "import": "./dist/esm/chat.js",
+      "default": "./dist/esm/chat.js"
     },
     "./service-tokens": {
       "types": "./dist/service-tokens.d.ts",

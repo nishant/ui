@@ -3,6 +3,7 @@
 // without a case here fails tests/ssr/ssr.test.tsx, so the table cannot fall behind.
 import { createRef, type ReactElement } from 'react';
 import * as ui from '../../src';
+import * as chat from '../../src/chat';
 import { Inbox } from '../../src/inbox';
 import { ServiceTokensSection } from '../../src/service-tokens';
 import { SystemCanvas } from '../../src/system-canvas';
@@ -576,6 +577,34 @@ export const cases: Record<string, Case> = {
  *  6x7 empty grid); today's ring appears only after hydration. Used by
  *  src/components/calendar.hydration.test.tsx. */
 export const calendarNullMonth: Case = () => <ui.Calendar aria-label="Pick a day" locale="en-US" />;
+
+/** The nish-ui/chat components, one case each. Kept out of `cases` because ssr.test.tsx checks that table against
+ *  the root and the fleet subpaths only; src/components/chat.test.tsx renders these with renderToString and checks
+ *  every chat component has one. */
+export const chatCases: Record<string, Case> = {
+  UserTurn: () => <chat.UserTurn when="9:41">Summarize the build log</chat.UserTurn>,
+  AssistantTurn: () => (
+    <chat.AssistantTurn meta="Sonnet" streaming>
+      <chat.Markdown source="The build **passed**." />
+    </chat.AssistantTurn>
+  ),
+  AssistantMark: () => <chat.AssistantMark size={28} />,
+  ChatThinking: () => <chat.ChatThinking seconds={4}>Reading the log first.</chat.ChatThinking>,
+  ToolCallGroup: () => (
+    <chat.ToolCallGroup
+      calls={[
+        { id: '1', name: 'builds.list', detail: 'last 5', ms: 412, state: 'ok' },
+        { id: '2', name: 'builds.log', ms: 98, state: 'running' },
+      ]}
+    />
+  ),
+  ChatApprovalCard: () => (
+    <chat.ChatApprovalCard tool="report.send" lines={[['Action', 'Send report']]} expiresAt={NOW + 300_000} onReview={noop} onDeny={noop} />
+  ),
+  ChatResultCard: () => <chat.ChatResultCard title="Builds">Five builds, all green.</chat.ChatResultCard>,
+  ChatComposer: () => <chat.ChatComposer onSend={noop} suggestions={['Summarize the build log']} />,
+  Markdown: () => <chat.Markdown source={'# Notes\n\n- one\n- two\n\n| a | b |\n| - | - |\n| `x` | 1 |'} />,
+};
 
 /** Exports that look like components (capitalised functions) but are not. */
 export const NOT_COMPONENTS = ['ApiError'];

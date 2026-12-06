@@ -239,3 +239,18 @@ export const KeyIcon = (p: IconProps) => (
     <circle cx="16.5" cy="7.5" r=".5" fill="currentColor" />
   </Svg>
 );
+
+/** A filled square: the Stop button of a running reply. */
+export const StopIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" />
+  </Svg>
+);
+
+/** A four-point spark with a small one beside it, filled: the assistant's mark in the chat kit. */
+export const SparkIcon = (p: IconProps) => (
+  <Svg fill="currentColor" stroke="none" {...p}>
+    <path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8z" />
+    <path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" opacity=".6" />
+  </Svg>
+);
