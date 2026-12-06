@@ -272,7 +272,8 @@ export interface ChatApprovalCardProps extends Omit<ComponentPropsWithoutRef<'di
   title?: ReactNode;
   /** A pill after the title (the action's tier). */
   badge?: ReactNode;
-  /** The tool's name, shown in monospace on the end side (from 640px). */
+  /** The tool's name, shown in monospace at every width: on its own line under the title under 640px, on the end
+   *  side from 640px. */
   tool?: ReactNode;
   /** Label and value rows about the action. */
   lines?: readonly (readonly [ReactNode, ReactNode])[];
@@ -351,7 +352,7 @@ export function ChatApprovalCard({
       <div className={cn('flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-th-line px-3 py-2', pending && 'bg-th-warn-soft')}>
         <span className={cn('text-sm font-semibold', pending ? 'text-th-hi' : 'text-th-hi2')}>{heading}</span>
         {badge}
-        {tool != null ? <code className="ms-auto hidden min-w-0 truncate font-mono text-xs text-th-hi2 sm:block">{tool}</code> : null}
+        {tool != null ? <code className="min-w-0 basis-full truncate font-mono text-xs text-th-hi2 sm:ms-auto sm:basis-auto">{tool}</code> : null}
       </div>
       {lines && lines.length ? (
         <dl className="grid grid-cols-[minmax(0,6.5rem)_minmax(0,1fr)] gap-x-3 gap-y-1 px-3 py-2.5 text-xs">
@@ -409,7 +410,7 @@ export function ChatResultCard({ title, icon, actions, children, className, ref,
             {icon}
           </span>
         ) : null}
-        <span className="min-w-0 flex-1 truncate text-sm font-semibold text-th-hi">{title}</span>
+        <span className="line-clamp-2 min-w-0 flex-1 text-sm font-semibold text-th-hi [overflow-wrap:anywhere]">{title}</span>
         {actions != null ? <span className="flex shrink-0 items-center gap-1">{actions}</span> : null}
       </div>
       <div className="min-w-0 px-3 py-2.5 text-sm text-th-hi2">{children}</div>
