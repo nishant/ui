@@ -454,6 +454,8 @@ export interface NishStrings {
   passkeyLocked: string;
   /** AssistantTurn: the default name over an assistant reply. */
   chatAssistant: string;
+  /** TurnActions: the accessible name of the row of message actions. */
+  chatTurnActions: string;
   /** ChatThinking: the summary when no duration is known. */
   chatThinking: string;
   /** ChatThinking: the summary while the model is still thinking. */
@@ -841,6 +843,7 @@ export const APPROVAL_STRINGS = {
  *  ChatComposer and Markdown. */
 export const CHAT_STRINGS = {
   chatAssistant: 'Assistant',
+  chatTurnActions: 'Message actions',
   chatThinking: 'Thinking',
   chatThinkingLive: 'Thinking…',
   chatThoughtFor: (seconds) => `Thought for ${seconds}s`,

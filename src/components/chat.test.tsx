@@ -12,6 +12,7 @@ import {
   ChatResultCard,
   ChatThinking,
   ToolCallGroup,
+  TurnActions,
   UserTurn,
   approvalMinutesLeft,
   canSendChat,
@@ -117,6 +118,41 @@ describe('UserTurn, AssistantTurn and AssistantMark', () => {
       </NishProvider>,
     );
     expect(screen.getByText('Helfer')).toBeTruthy();
+  });
+});
+
+describe('TurnActions', () => {
+  it('renders a labelled toolbar of icon buttons that call their handlers', () => {
+    const copy = vi.fn();
+    const edit = vi.fn();
+    render(
+      <UserTurn when="3h ago" actions={<TurnActions actions={[
+        { id: 'copy', label: 'Copy', icon: <span>c</span>, onClick: copy },
+        { id: 'edit', label: 'Edit', icon: <span>e</span>, onClick: edit, disabled: true },
+      ]} />}>
+        Hello
+      </UserTurn>,
+    );
+    const bar = screen.getByRole('toolbar', { name: 'Message actions' });
+    expect(bar.className).toContain('pointer-fine:opacity-0');
+    const copyBtn = screen.getByRole('button', { name: 'Copy' });
+    expect(copyBtn.getAttribute('data-action')).toBe('copy');
+    expect(copyBtn.className).toContain('pointer-coarse:size-11');
+    fireEvent.click(copyBtn);
+    expect(copy).toHaveBeenCalledTimes(1);
+    const editBtn = screen.getByRole('button', { name: 'Edit' }) as HTMLButtonElement;
+    expect(editBtn.disabled).toBe(true);
+  });
+
+  it('renders nothing with no actions, and sits under an assistant reply', () => {
+    const { container } = render(<TurnActions actions={[]} />);
+    expect(container.innerHTML).toBe('');
+    render(
+      <AssistantTurn actions={<TurnActions label="Reply actions" actions={[{ id: 'branch', label: 'Branch', icon: <span>b</span>, onClick: () => undefined }]} />}>
+        Done
+      </AssistantTurn>,
+    );
+    expect(screen.getByRole('toolbar', { name: 'Reply actions' })).toBeTruthy();
   });
 });
 

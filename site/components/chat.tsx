@@ -9,6 +9,7 @@ import {
   ChatThinking,
   Markdown,
   ToolCallGroup,
+  TurnActions,
   UserTurn,
   type ToolCall,
 } from '../../src/chat';
@@ -77,6 +78,15 @@ const total = steps.reduce((sum, s) => sum + s.ms, 0);
 
 Raw HTML stays text: <script>alert(1)</script> and [a script link](javascript:alert(1)).`;
 
+/** A 16px stroke icon for the docs examples (apps pass their own Lucide icons). */
+function DocIcon({ d }: { d: string }) {
+  return (
+    <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={d} />
+    </svg>
+  );
+}
+
 function ThreadDemo({ streaming, approval, busy }: { streaming: boolean; approval: 'pending' | 'approved' | 'denied' | 'expired'; busy: boolean }) {
   return (
     <div className="flex w-full max-w-2xl flex-col gap-5">
@@ -132,7 +142,7 @@ function ComposerDemo({ busy }: { busy: boolean }) {
 export const chatDoc: ComponentDoc = {
   id: 'chat',
   name: 'Chat kit',
-  exports: ['UserTurn', 'AssistantTurn', 'AssistantMark', 'ChatThinking', 'ToolCallGroup', 'ChatApprovalCard', 'ChatResultCard', 'ChatComposer', 'Markdown'],
+  exports: ['UserTurn', 'AssistantTurn', 'AssistantMark', 'TurnActions', 'ChatThinking', 'ToolCallGroup', 'ChatApprovalCard', 'ChatResultCard', 'ChatComposer', 'Markdown'],
   summary:
     'The pieces of a chat thread: the person\'s turn, the assistant\'s turn with a streaming caret, collapsible thinking, a group of tool calls, an approval card, a result card, the composer and safe Markdown. Presentational only: the app brings the messages, the transport and the routes.',
   importLine: "import { AssistantTurn, ChatComposer, Markdown, UserTurn } from '@nish/ui/chat';",
@@ -166,6 +176,28 @@ export const chatDoc: ComponentDoc = {
       `<ChatComposer onSend={send} onStop={stop}${a.busy || a.streaming ? ' busy' : ''} />`,
     ].join('\n'),
   stories: [
+    {
+      id: 'turn-actions',
+      name: 'Turn actions',
+      note: 'TurnActions puts small icon buttons under a turn through its actions slot. On a mouse they show when the turn is hovered or focused; on touch they always show and each is 44px. The app passes the icons and labels.',
+      wide: true,
+      render: () => (
+        <div className="flex w-full max-w-2xl flex-col gap-5">
+          <UserTurn when="9:41" actions={<TurnActions actions={[
+            { id: 'copy', label: 'Copy', icon: <DocIcon d="M8 8h11v11H8zM5 16V5h11" />, onClick: () => undefined },
+            { id: 'edit', label: 'Edit', icon: <DocIcon d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4" />, onClick: () => undefined },
+          ]} />}>
+            Summarize the build log.
+          </UserTurn>
+          <AssistantTurn meta="Sonnet 5.5" actions={<TurnActions actions={[
+            { id: 'copy', label: 'Copy', icon: <DocIcon d="M8 8h11v11H8zM5 16V5h11" />, onClick: () => undefined },
+            { id: 'branch', label: 'Branch', icon: <DocIcon d="M6 3v12M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9a9 9 0 0 1-9 9" />, onClick: () => undefined },
+          ]} />}>
+            <Markdown source="The build **passed** in 4 min 12 s." />
+          </AssistantTurn>
+        </div>
+      ),
+    },
     {
       id: 'streaming',
       name: 'A streaming turn',

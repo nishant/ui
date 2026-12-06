@@ -48,16 +48,19 @@ export interface UserTurnProps extends Omit<ComponentPropsWithoutRef<'div'>, 'ch
   children: ReactNode;
   /** A small line under the bubble (a time, "Edited"). */
   when?: ReactNode;
+  /** Actions for this message, usually a <TurnActions />, after the `when` line. */
+  actions?: ReactNode;
 }
 
 /** One message from the person: a bubble on the end side with an optional line under it. */
-export function UserTurn({ children, when, className, ref, ...rest }: UserTurnProps) {
+export function UserTurn({ children, when, actions, className, ref, ...rest }: UserTurnProps) {
   return (
-    <div ref={ref} className={cn('flex min-w-0 flex-col items-end gap-1', className)} {...rest}>
+    <div ref={ref} className={cn('group/turn flex min-w-0 flex-col items-end gap-1', className)} {...rest}>
       <div className="max-w-[min(36rem,88%)] min-w-0 whitespace-pre-wrap rounded-2xl rounded-ee-md bg-th-elevated px-3.5 py-2 text-sm leading-relaxed text-th-hi [overflow-wrap:anywhere] forced-colors:border forced-colors:border-[CanvasText]">
         {children}
       </div>
       {when != null && when !== false ? <span className="text-xs text-th-hi3">{when}</span> : null}
+      {actions}
     </div>
   );
 }
@@ -97,14 +100,16 @@ export interface AssistantTurnProps extends Omit<ComponentPropsWithoutRef<'div'>
   mark?: ReactNode;
   /** The reply is still arriving: shows a caret after the last text and sets aria-busy. */
   streaming?: boolean;
+  /** Actions for this reply, usually a <TurnActions />, under the content. */
+  actions?: ReactNode;
 }
 
 /** One reply from the assistant: its mark, a name line and the content column. While `streaming`, a blinking caret
  *  follows the last text (at the end of the last Markdown paragraph) and the content column is aria-busy. */
-export function AssistantTurn({ children, name, meta, mark, streaming = false, className, ref, ...rest }: AssistantTurnProps) {
+export function AssistantTurn({ children, name, meta, mark, streaming = false, actions, className, ref, ...rest }: AssistantTurnProps) {
   const strings = useStrings(CHAT_STRINGS);
   return (
-    <div ref={ref} data-state={streaming ? 'streaming' : 'done'} className={cn('flex min-w-0 gap-3', className)} {...rest}>
+    <div ref={ref} data-state={streaming ? 'streaming' : 'done'} className={cn('group/turn flex min-w-0 gap-3', className)} {...rest}>
       {mark === undefined ? <AssistantMark /> : mark}
       <div className="min-w-0 flex-1">
         <div className="mb-1 flex min-h-6 flex-wrap items-center gap-x-2 text-xs text-th-hi3">
@@ -115,7 +120,63 @@ export function AssistantTurn({ children, name, meta, mark, streaming = false, c
           {children}
           {streaming ? <span aria-hidden="true" data-chat-caret="" className={STREAM_CARET} /> : null}
         </div>
+        {actions}
       </div>
+    </div>
+  );
+}
+
+/** One action in a TurnActions row. */
+export interface TurnAction {
+  /** A stable key, also set as data-action. */
+  id: string;
+  /** The accessible name and tooltip ("Copy", "Edit", "Branch"). */
+  label: string;
+  /** The icon, 16px (a Lucide icon from the app). */
+  icon: ReactNode;
+  onClick: () => void;
+  disabled?: boolean;
+}
+
+export interface TurnActionsProps extends Omit<ComponentPropsWithoutRef<'div'>, 'children'> {
+  /** The root element. */
+  ref?: Ref<HTMLDivElement>;
+  actions: readonly TurnAction[];
+  /** The row's accessible name. Default: strings.chatTurnActions ("Message actions"). */
+  label?: string;
+}
+
+/** A row of small icon buttons under a turn (Copy, Edit, Branch). On a fine pointer it shows on hover or focus of
+ *  its turn; on touch it always shows and each button is 44px. No actions renders nothing. */
+export function TurnActions({ actions, label, className, ref, ...rest }: TurnActionsProps) {
+  const strings = useStrings(CHAT_STRINGS);
+  if (actions.length === 0) return null;
+  return (
+    <div
+      ref={ref}
+      role="toolbar"
+      aria-label={label ?? strings.chatTurnActions}
+      data-turn-actions=""
+      className={cn(
+        'flex items-center gap-0.5 transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover/turn:opacity-100 pointer-fine:focus-within:opacity-100',
+        className,
+      )}
+      {...rest}
+    >
+      {actions.map((a) => (
+        <button
+          key={a.id}
+          type="button"
+          data-action={a.id}
+          aria-label={a.label}
+          title={a.label}
+          disabled={a.disabled}
+          onClick={a.onClick}
+          className="grid size-8 place-items-center rounded-md text-th-hi3 transition-colors hover:bg-th-elevated hover:text-th-hi focus-visible:outline-2 focus-visible:outline-th-accent disabled:pointer-events-none disabled:text-th-ghost pointer-coarse:size-11 forced-colors:text-[ButtonText]"
+        >
+          {a.icon}
+        </button>
+      ))}
     </div>
   );
 }

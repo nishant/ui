@@ -349,6 +349,7 @@
       "MARKDOWN_MAX",
       "Markdown",
       "ToolCallGroup",
+      "TurnActions",
       "UserTurn",
       "approvalMinutesLeft",
       "canSendChat",
