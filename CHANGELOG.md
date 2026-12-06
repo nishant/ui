@@ -4,6 +4,15 @@ Every release of `@nish/ui`, newest first. Versions follow semver. Before 1.0, a
 bump (0.x.0) could require apps to change code. From 1.0.0, a major means app code must change,
 a minor adds, and a patch fixes.
 
+## [3.12.0] - 2026-12-06
+
+### Added
+
+- `ChatAttachment` (in `nish-ui/chat`): a chip for a file or a reference attached to a message. `kind` (`image`, `pdf`, `text`, `ref`) picks the icon, `thumbnail` replaces it, `busy` shows a spinner, `error` turns it red and replaces `meta`, `href` makes the title a link, and `onRemove` adds a remove button that is 44px on touch. At most 16rem wide with the title on one line. New string `chatRemoveAttachment` ("Remove {title}").
+- `ChatQuestionCard` (in `nish-ui/chat`): a question from the assistant with 2 to 4 choices as radios, or checkboxes with `multiSelect`, plus an Other row with a text field. Submit stays off until something is chosen and passes the chosen labels with the Other text in place (`questionAnswers`); Skip is optional. `answered` shows the answer read-only ("Skipped" when empty). Rows are 44px on touch. New strings `chatQuestionOther`, `chatQuestionOtherPlaceholder`, `chatQuestionSubmit`, `chatQuestionSkip` and `chatQuestionSkipped`.
+- `ChatComposer` takes an `attachments` slot: a wrapping row inside the box above the text, for draft `ChatAttachment` chips.
+- `PaperclipIcon` (in `nish-ui/chat`), for an attach button.
+
 ## [3.11.0] - 2026-12-06
 
 ### Added

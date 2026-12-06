@@ -343,11 +343,14 @@
       "AssistantMark",
       "AssistantTurn",
       "ChatApprovalCard",
+      "ChatAttachment",
       "ChatComposer",
+      "ChatQuestionCard",
       "ChatResultCard",
       "ChatThinking",
       "MARKDOWN_MAX",
       "Markdown",
+      "PaperclipIcon",
       "ToolCallGroup",
       "TurnActions",
       "UserTurn",
@@ -356,6 +359,7 @@
       "chatSecondsText",
       "markdownHref",
       "parseMarkdown",
+      "questionAnswers",
       "toolCallTotals"
     ],
     "./service-tokens": [

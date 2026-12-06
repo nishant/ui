@@ -160,6 +160,8 @@ export const COMPONENTS = [
   'ToolCallGroup',
   'ChatApprovalCard',
   'ChatResultCard',
+  'ChatAttachment',
+  'ChatQuestionCard',
   'ChatComposer',
   'Markdown',
 ];
@@ -176,12 +178,12 @@ const FUNCTIONS = [
   'tileClass', 'dashGridClass', 'resolveLayout', 'moveInLayout', 'dropInLayout', 'hideInLayout', 'showInLayout', 'niceTicks',
   'applyAppearance', 'normalizeAppearance',
   'approvalCountdown', 'approvalSide', 'approvalState',
-  'toolCallTotals', 'chatSecondsText', 'approvalMinutesLeft', 'canSendChat', 'parseMarkdown', 'markdownHref',
+  'toolCallTotals', 'chatSecondsText', 'approvalMinutesLeft', 'canSendChat', 'questionAnswers', 'parseMarkdown', 'markdownHref',
 ];
 const INTERFACES = ['DateRange', 'VirtualListHandle', 'ScrollToIndexOptions', 'TreeNode', 'ThemeState', 'ToastItem', 'ToastOptions', 'SegmentedProps', 'SegmentedOption', 'TabItem', 'MountThemeToggleOptions', 'ChartTheme', 'ShowToastOptions', 'ConfirmDialogOptions', 'KeyValueItem', 'ChartLegendItem',
   'ApiFetchOptions', 'ApiConfig', 'UseResourceOptions', 'Resource', 'FilterBarProps', 'FilterSheetProps', 'UrlStateAdapter', 'SaveStatus', 'NishThemeInitOptions', 'ServiceTokensSectionProps', 'CanvasLayout', 'RoutedEdge',
   'KpiItem', 'DashWidget', 'DashLayout', 'DashCatalogItem', 'AppearancePrefs', 'ChipFilterOption',
-  'ApprovalFact', 'SwipeAction', 'ToolCall',
+  'ApprovalFact', 'SwipeAction', 'ToolCall', 'ChatQuestionOption',
 ];
 
 const fromPackage = (node) => !node.getSourceFile().fileName.includes('/node_modules/');

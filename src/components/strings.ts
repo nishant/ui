@@ -500,6 +500,18 @@ export interface NishStrings {
   chatStop: string;
   /** ChatComposer: the accessible name of the suggestion chips. */
   chatSuggestions: string;
+  /** ChatAttachment: the remove button's name. */
+  chatRemoveAttachment: (title: string) => string;
+  /** ChatQuestionCard: the Other row's label. */
+  chatQuestionOther: string;
+  /** ChatQuestionCard: the Other text field's placeholder. */
+  chatQuestionOtherPlaceholder: string;
+  /** ChatQuestionCard: the Submit button. */
+  chatQuestionSubmit: string;
+  /** ChatQuestionCard: the Skip button. */
+  chatQuestionSkip: string;
+  /** ChatQuestionCard: an answered card whose question was skipped. */
+  chatQuestionSkipped: string;
   /** Markdown: the link text of an image, which is never loaded. */
   markdownImage: (alt: string) => string;
   /** Markdown: the label of a code block with no language. */
@@ -866,6 +878,12 @@ export const CHAT_STRINGS = {
   chatSend: 'Send',
   chatStop: 'Stop',
   chatSuggestions: 'Suggestions',
+  chatRemoveAttachment: (title) => `Remove ${title}`,
+  chatQuestionOther: 'Other',
+  chatQuestionOtherPlaceholder: 'Type your answer',
+  chatQuestionSubmit: 'Submit',
+  chatQuestionSkip: 'Skip',
+  chatQuestionSkipped: 'Skipped',
   markdownImage: (alt) => `Image: ${alt}`,
   markdownCode: 'Code',
 } satisfies Partial<NishStrings>;
