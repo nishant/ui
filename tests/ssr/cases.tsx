@@ -583,6 +583,7 @@ export const calendarNullMonth: Case = () => <ui.Calendar aria-label="Pick a day
  *  every chat component has one. */
 export const chatCases: Record<string, Case> = {
   UserTurn: () => <chat.UserTurn when="9:41">Summarize the build log</chat.UserTurn>,
+  TurnActions: () => <chat.TurnActions actions={[{ id: 'copy', label: 'Copy', icon: <span>c</span>, onClick: () => undefined }]} />,
   AssistantTurn: () => (
     <chat.AssistantTurn meta="Sonnet" streaming>
       <chat.Markdown source="The build **passed**." />

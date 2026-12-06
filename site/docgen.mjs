@@ -154,6 +154,7 @@ export const COMPONENTS = [
   'UptimeBars',
   'UserTurn',
   'AssistantTurn',
+  'TurnActions',
   'AssistantMark',
   'ChatThinking',
   'ToolCallGroup',

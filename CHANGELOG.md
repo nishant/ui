@@ -4,7 +4,11 @@ Every release of `@nish/ui`, newest first. Versions follow semver. Before 1.0, a
 bump (0.x.0) could require apps to change code. From 1.0.0, a major means app code must change,
 a minor adds, and a patch fixes.
 
-## [Unreleased]
+## [3.11.0] - 2026-12-06
+
+### Added
+
+- `TurnActions` (in `nish-ui/chat`): a labelled toolbar of small icon buttons under a turn (Copy, Edit, Branch; the app passes each `id`, `label`, `icon` and `onClick`). On a fine pointer it shows when its turn is hovered or focused; on touch it always shows and each button is 44px. `UserTurn` and `AssistantTurn` take it through a new `actions` slot. New string `chatTurnActions` ("Message actions").
 
 ### Fixed
 
