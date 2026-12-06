@@ -10,6 +10,10 @@ a minor adds, and a patch fixes.
 
 - `TurnActions` (in `nish-ui/chat`): a labelled toolbar of small icon buttons under a turn (Copy, Edit, Branch; the app passes each `id`, `label`, `icon` and `onClick`). On a fine pointer it shows when its turn is hovered or focused; on touch it always shows and each button is 44px. `UserTurn` and `AssistantTurn` take it through a new `actions` slot. New string `chatTurnActions` ("Message actions").
 
+### Fixed
+
+- `Markdown` tables at 360px: words in a table inside the scrolling wrapper stay whole, so the wrapper scrolls sideways instead of splitting a word like "control-room" across lines.
+
 ## [3.10.0] - 2026-12-06
 
 ### Added
