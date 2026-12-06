@@ -4,6 +4,12 @@ Every release of `@nish/ui`, newest first. Versions follow semver. Before 1.0, a
 bump (0.x.0) could require apps to change code. From 1.0.0, a major means app code must change,
 a minor adds, and a patch fixes.
 
+## [Unreleased]
+
+### Fixed
+
+- `Markdown` tables at 360px: words in a table inside the scrolling wrapper stay whole, so the wrapper scrolls sideways instead of splitting a word like "control-room" across lines.
+
 ## [3.10.0] - 2026-12-06
 
 ### Added

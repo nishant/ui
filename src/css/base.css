@@ -1107,6 +1107,15 @@
   .nish-prose :where([data-nish-table-wrap]) {
     overflow-x: auto;
   }
+  /* Inside the scrolling wrapper words stay whole: the wrapper scrolls sideways at 360px
+     instead of the columns splitting "control-room" mid-word. */
+  .nish-prose :where([data-nish-table-wrap] table) {
+    overflow-wrap: normal;
+  }
+  .nish-prose :where([data-nish-table-wrap] :is(th, td)) {
+    overflow-wrap: normal;
+    word-break: normal;
+  }
   .nish-prose :where(th, td) {
     padding: 0.4em 0.75em;
     border-bottom: 1px solid var(--nish-line);
