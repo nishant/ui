@@ -1105,6 +1105,11 @@
       "waitFor": "[data-page]"
     },
     {
+      "name": "chat",
+      "url": "http://localhost:5191/#/components/chat",
+      "waitFor": "[data-page]"
+    },
+    {
       "name": "inbox-themes",
       "url": "http://localhost:5191/#/components/inbox/themes",
       "waitFor": "[data-page]",

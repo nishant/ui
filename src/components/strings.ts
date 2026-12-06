@@ -452,6 +452,56 @@ export interface NishStrings {
   passkeyUnsupported: string;
   /** PasskeyPrompt: the line shown after too many failed tries. */
   passkeyLocked: string;
+  /** AssistantTurn: the default name over an assistant reply. */
+  chatAssistant: string;
+  /** ChatThinking: the summary when no duration is known. */
+  chatThinking: string;
+  /** ChatThinking: the summary while the model is still thinking. */
+  chatThinkingLive: string;
+  /** ChatThinking: the summary once thinking took `seconds` seconds. */
+  chatThoughtFor: (seconds: number) => string;
+  /** ToolCallGroup: the summary once every call has finished. */
+  chatUsedTools: (count: number) => string;
+  /** ToolCallGroup: the summary while any call is still running. */
+  chatUsingTools: (count: number) => string;
+  /** ToolCallGroup: a duration in seconds, `seconds` already formatted (`1.2`). */
+  chatSeconds: (seconds: string) => string;
+  /** ToolCallGroup: one call's duration in milliseconds. */
+  chatMilliseconds: (ms: number) => string;
+  /** ToolCallGroup: the screen reader label of a running call. */
+  chatToolRunning: string;
+  /** ToolCallGroup: the screen reader label of a call that worked. */
+  chatToolOk: string;
+  /** ToolCallGroup: the screen reader label of a call that failed. */
+  chatToolError: string;
+  /** ToolCallGroup: the screen reader label of a call that waits (for an approval). */
+  chatToolWaiting: string;
+  /** ChatApprovalCard: the default title while the request waits. */
+  chatApprovalWaiting: string;
+  /** ChatApprovalCard: the title once approved. */
+  chatApprovalApproved: string;
+  /** ChatApprovalCard: the title once denied. */
+  chatApprovalDenied: string;
+  /** ChatApprovalCard: the title once expired. */
+  chatApprovalExpired: string;
+  /** ChatApprovalCard: the time left, in whole minutes rounded up. */
+  chatApprovalExpiresIn: (minutes: number) => string;
+  /** ChatApprovalCard: the default label of the Review button. */
+  chatReview: string;
+  /** ChatApprovalCard: the default label of the Deny button. */
+  chatDeny: string;
+  /** ChatComposer: the default accessible name of the text box. */
+  chatMessage: string;
+  /** ChatComposer: the Send button. */
+  chatSend: string;
+  /** ChatComposer: the Stop button shown while a reply is running. */
+  chatStop: string;
+  /** ChatComposer: the accessible name of the suggestion chips. */
+  chatSuggestions: string;
+  /** Markdown: the link text of an image, which is never loaded. */
+  markdownImage: (alt: string) => string;
+  /** Markdown: the label of a code block with no language. */
+  markdownCode: string;
 }
 
 /* Groups are module-level constants: `useStrings` memoizes on their identity, so never build one inside a
@@ -787,6 +837,36 @@ export const APPROVAL_STRINGS = {
   passkeyLocked: 'Too many tries. Wait a few minutes and try again.',
 } satisfies Partial<NishStrings>;
 
+/** @internal Defaults for the chat kit (nish-ui/chat): the turns, ChatThinking, ToolCallGroup, ChatApprovalCard,
+ *  ChatComposer and Markdown. */
+export const CHAT_STRINGS = {
+  chatAssistant: 'Assistant',
+  chatThinking: 'Thinking',
+  chatThinkingLive: 'Thinking…',
+  chatThoughtFor: (seconds) => `Thought for ${seconds}s`,
+  chatUsedTools: (count) => (count === 1 ? 'Used 1 tool' : `Used ${count} tools`),
+  chatUsingTools: (count) => (count === 1 ? 'Using 1 tool' : `Using ${count} tools`),
+  chatSeconds: (seconds) => `${seconds}s`,
+  chatMilliseconds: (ms) => `${ms} ms`,
+  chatToolRunning: 'Running',
+  chatToolOk: 'Succeeded',
+  chatToolError: 'Failed',
+  chatToolWaiting: 'Waiting',
+  chatApprovalWaiting: 'Waiting for your approval',
+  chatApprovalApproved: 'Approved',
+  chatApprovalDenied: 'Denied',
+  chatApprovalExpired: 'Expired',
+  chatApprovalExpiresIn: (minutes) => `Expires in ${minutes} min`,
+  chatReview: 'Review',
+  chatDeny: 'Deny',
+  chatMessage: 'Message',
+  chatSend: 'Send',
+  chatStop: 'Stop',
+  chatSuggestions: 'Suggestions',
+  markdownImage: (alt) => `Image: ${alt}`,
+  markdownCode: 'Code',
+} satisfies Partial<NishStrings>;
+
 const AUTH_ERRORS: Record<AuthErrorCode, string> = {
   state: 'That sign-in took too long or was opened in another tab. Try again.',
   denied: 'Sign-in was canceled.',
@@ -855,6 +935,7 @@ export const DEFAULT_STRINGS: NishStrings = /* @__PURE__ */ Object.assign(
   DASH_STRINGS,
   APPEARANCE_STRINGS,
   APPROVAL_STRINGS,
+  CHAT_STRINGS,
 ) as NishStrings;
 
 /* Compile-time completeness check: a key of NishStrings that no group defines makes this record non-empty and
@@ -890,6 +971,7 @@ type AllGroups =
   & typeof AUTH_STRINGS
   & typeof DASH_STRINGS
   & typeof APPEARANCE_STRINGS
-  & typeof APPROVAL_STRINGS;
+  & typeof APPROVAL_STRINGS
+  & typeof CHAT_STRINGS;
 const _complete: Record<Exclude<keyof NishStrings, keyof AllGroups>, never> = {};
 void _complete;

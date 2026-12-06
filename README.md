@@ -293,6 +293,8 @@ More than 100 components, each with live stories, props and guidelines on the
 - **Settings:** SettingsSection, SettingRow, AppearanceFields, ServiceTokensSection (list and revoke service
   tokens)
 - **Approvals:** ApprovalSheet (approve or deny one action, with a countdown), PasskeyPrompt
+- **Chat** (`nish-ui/chat`): UserTurn, AssistantTurn (with a streaming caret), AssistantMark, ChatThinking, ToolCallGroup,
+  ChatApprovalCard, ChatResultCard, ChatComposer and Markdown (safe: no raw HTML, no remote loads)
 - **Layout and navigation:** AppShell (bottom bar, rail and a collapsible sidebar), AppHeader,
   BottomNav, NavRail, MoreSheet, SectionNav, Tabs, Pagination, Breadcrumbs, Accordion,
   Disclosure, PageHeader, PageContainer, SectionHeader, Card, Separator, StickyBar,
@@ -326,6 +328,7 @@ Entry points:
 | `nish-ui/tokens.json` | The same as JSON, and `tokens.dtcg.json` for design tools |
 | `nish-ui/system-canvas` | The node-and-edge canvas component (fleet-only) |
 | `nish-ui/inbox` | The inbox list (fleet-only) |
+| `nish-ui/chat` | The chat kit: turns, tool calls, composer, Markdown |
 | `nish-ui/service-tokens` | Service token settings (fleet-only) |
 | `nish-ui/split-layout` | Split-pane layout math, React-free |
 | `nish-ui/elements` | Custom elements; also `/forms`, `/data`, `/charts`, `/all` |

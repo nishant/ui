@@ -152,6 +152,15 @@ export const COMPONENTS = [
   'PasskeyPrompt',
   'SwipeRow',
   'UptimeBars',
+  'UserTurn',
+  'AssistantTurn',
+  'AssistantMark',
+  'ChatThinking',
+  'ToolCallGroup',
+  'ChatApprovalCard',
+  'ChatResultCard',
+  'ChatComposer',
+  'Markdown',
 ];
 const FUNCTIONS = [
   'toast', 'setDefaultLocale', 'getDefaultLocale', 'dismissToast', 'useToast', 'useTheme', 'mountThemeToggle',
@@ -166,17 +175,18 @@ const FUNCTIONS = [
   'tileClass', 'dashGridClass', 'resolveLayout', 'moveInLayout', 'dropInLayout', 'hideInLayout', 'showInLayout', 'niceTicks',
   'applyAppearance', 'normalizeAppearance',
   'approvalCountdown', 'approvalSide', 'approvalState',
+  'toolCallTotals', 'chatSecondsText', 'approvalMinutesLeft', 'canSendChat', 'parseMarkdown', 'markdownHref',
 ];
 const INTERFACES = ['DateRange', 'VirtualListHandle', 'ScrollToIndexOptions', 'TreeNode', 'ThemeState', 'ToastItem', 'ToastOptions', 'SegmentedProps', 'SegmentedOption', 'TabItem', 'MountThemeToggleOptions', 'ChartTheme', 'ShowToastOptions', 'ConfirmDialogOptions', 'KeyValueItem', 'ChartLegendItem',
   'ApiFetchOptions', 'ApiConfig', 'UseResourceOptions', 'Resource', 'FilterBarProps', 'FilterSheetProps', 'UrlStateAdapter', 'SaveStatus', 'NishThemeInitOptions', 'ServiceTokensSectionProps', 'CanvasLayout', 'RoutedEdge',
   'KpiItem', 'DashWidget', 'DashLayout', 'DashCatalogItem', 'AppearancePrefs', 'ChipFilterOption',
-  'ApprovalFact', 'SwipeAction',
+  'ApprovalFact', 'SwipeAction', 'ToolCall',
 ];
 
 const fromPackage = (node) => !node.getSourceFile().fileName.includes('/node_modules/');
 
 export function docgen(root) {
-  const entries = [join(root, 'src/index.ts'), join(root, 'src/inbox.ts'), join(root, 'src/service-tokens.ts'), join(root, 'src/system-canvas.ts'), join(root, 'src/chart.ts'), join(root, 'src/format.ts'), join(root, 'src/node/vite.ts')];
+  const entries = [join(root, 'src/index.ts'), join(root, 'src/inbox.ts'), join(root, 'src/chat.ts'), join(root, 'src/service-tokens.ts'), join(root, 'src/system-canvas.ts'), join(root, 'src/chart.ts'), join(root, 'src/format.ts'), join(root, 'src/node/vite.ts')];
   const program = ts.createProgram(entries, {
     target: ts.ScriptTarget.ES2022,
     module: ts.ModuleKind.ESNext,
