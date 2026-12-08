@@ -74,6 +74,26 @@ describe('createSpaHandler', () => {
     );
   });
 
+  it('leaves frame-src, media-src and worker-src out unless given', async () => {
+    const csp = (await get(createSpaHandler({ dir, csp: 'strict' }), '/')).headers.get('content-security-policy') ?? '';
+    expect(csp).not.toMatch(/frame-src|media-src|worker-src/);
+    const empty = (await get(createSpaHandler({ dir, csp: { frame: [], media: [], worker: [] } }), '/')).headers.get('content-security-policy');
+    expect(empty).toBe(expected('window.x=1'));
+  });
+
+  it('adds frame, media and worker sources exactly as given, before object-src', async () => {
+    const h = createSpaHandler({ dir, csp: { frame: ["'self'"], media: ["'self'", 'blob:'], worker: ["'self'"] } });
+    const csp = (await get(h, '/')).headers.get('content-security-policy') ?? '';
+    expect(csp).toContain("font-src 'self'; frame-src 'self'; media-src 'self' blob:; worker-src 'self'; object-src 'none'");
+    expect(csp.match(/frame-src/g)).toHaveLength(1);
+  });
+
+  it('throws on a bad frame, media or worker source', () => {
+    for (const key of ['frame', 'media', 'worker'] as const) {
+      expect(() => createSpaHandler({ dir, csp: { [key]: ["'self'; script-src *"] } })).toThrow('@nish/ui/server: bad csp source');
+    }
+  });
+
   it('throws on a bad source', () => {
     for (const bad of ['a;b', 'a,b', 'a\nb']) {
       expect(() => createSpaHandler({ dir, csp: { connect: [bad] } })).toThrow('@nish/ui/server: bad csp source: ' + bad);

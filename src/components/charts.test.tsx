@@ -1,8 +1,8 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BarChart, LineChart, RangeBar } from './charts';
-import { niceTicks } from './charts-classes';
+import { BarChart, LineChart, RangeBar, StackedBarChart } from './charts';
+import { niceTicks, STACKED_BAR_MAX_SERIES } from './charts-classes';
 import { NishProvider } from './provider';
 
 beforeEach(() => {
@@ -612,5 +612,117 @@ describe('LineChart nice', () => {
   it('takes the baseline into the round range', () => {
     const { container } = render(<LineChart label="Uptime" data={data} baseline={60} nice />);
     expect(yLabels(container)).toEqual(['60', '80', '100']);
+  });
+});
+
+describe('StackedBarChart', () => {
+  const DAYS = ['Mon', 'Tue', 'Wed', 'Thu'];
+  const two = [
+    { label: 'Received', values: [10, 20, 0, 5] },
+    { label: 'Sent', values: [2, 4, 0, 5] },
+  ];
+  const rects = (c: HTMLElement, si: number) => [...c.querySelectorAll(`rect[data-series="${si}"]`)] as SVGRectElement[];
+
+  it('stacks the series from the bottom, from zero, with one total per bucket', () => {
+    const { container } = render(<StackedBarChart label="Mail" buckets={DAYS} series={two} />);
+    expect(svg(container).getAttribute('aria-label')).toBe('Mail');
+    // Wed is zero in both: no segments, a 2px stub instead.
+    expect(rects(container, 0)).toHaveLength(3);
+    expect(rects(container, 1)).toHaveLength(3);
+    const [r0, s0] = [rects(container, 0)[0], rects(container, 1)[0]];
+    // The second series sits right on top of the first.
+    expect(Number(s0.getAttribute('y')) + Number(s0.getAttribute('height'))).toBeCloseTo(Number(r0.getAttribute('y')));
+    // The tallest bucket (Tue, 24) fills the plot.
+    const tue = Number(rects(container, 0)[1].getAttribute('height')) + Number(rects(container, 1)[1].getAttribute('height'));
+    expect(tue).toBeCloseTo(160 - 18 - 22);
+  });
+
+  it('labels each series directly with its total', () => {
+    const { container } = render(<StackedBarChart label="Mail" buckets={DAYS} series={two} />);
+    const items = [...container.querySelectorAll('ul li')].map((li) => li.textContent);
+    expect(items).toEqual(['Received35', 'Sent11']);
+  });
+
+  it('carries a hidden table with every series and the total', () => {
+    const { container } = render(<StackedBarChart label="Mail" buckets={DAYS} series={two} />);
+    expect(container.querySelector('caption')!.textContent).toBe('Mail');
+    expect([...container.querySelectorAll('thead th')].map((th) => th.textContent)).toEqual(['Received', 'Sent', 'Total']);
+    const row = [...container.querySelectorAll('tbody tr')[1].children].map((c) => c.textContent);
+    expect(row).toEqual(['Tue', '20', '4', '24']);
+  });
+
+  it('counts missing, negative and non-finite values as zero', () => {
+    const { container } = render(
+      <StackedBarChart label="Mail" buckets={['a', 'b', 'c']} series={[{ label: 'x', values: [-5, Number.NaN] }, { label: 'y', values: [1, Infinity, 2] }]} />,
+    );
+    const rows = [...container.querySelectorAll('tbody tr')].map((tr) => tr.lastElementChild!.textContent);
+    expect(rows).toEqual(['1', '0', '2']);
+  });
+
+  it('selects a bucket by tap and by keys, and reads out its values and total', () => {
+    const { container } = render(<StackedBarChart label="Mail" buckets={DAYS} series={two} />);
+    fireEvent.pointerDown(svg(container), { clientX: 150 });
+    const live = container.querySelector('[aria-live]')!;
+    expect(live.textContent).toBe('Tue: Received 20, Sent 4; Total 24');
+    fireEvent.keyDown(svg(container), { key: 'ArrowRight' });
+    expect(live.textContent).toBe('Wed: Received 0, Sent 0; Total 0');
+    fireEvent.keyDown(svg(container), { key: 'Escape' });
+    expect(live.textContent).toBe('');
+    fireEvent.keyDown(svg(container), { key: 'ArrowLeft' });
+    expect(live.textContent).toContain('Thu:');
+  });
+
+  it('follows right to left: the first bucket at the right, arrows swapped', () => {
+    const { container } = render(
+      <NishProvider dir="rtl">
+        <StackedBarChart label="Mail" buckets={DAYS} series={two} />
+      </NishProvider>,
+    );
+    fireEvent.pointerDown(svg(container), { clientX: 390 });
+    const live = container.querySelector('[aria-live]')!;
+    expect(live.textContent).toContain('Mon:');
+    fireEvent.keyDown(svg(container), { key: 'ArrowLeft' });
+    expect(live.textContent).toContain('Tue:');
+  });
+
+  it('uses the Total string from the provider and a value format', () => {
+    const { container } = render(
+      <NishProvider strings={{ chartTotal: 'Summe' }}>
+        <StackedBarChart label="Mail" buckets={DAYS} series={two} valueFormat={(v) => `${v}x`} />
+      </NishProvider>,
+    );
+    fireEvent.pointerDown(svg(container), { clientX: 10 });
+    expect(container.querySelector('[aria-live]')!.textContent).toBe('Mon: Received 10x, Sent 2x; Summe 12x');
+  });
+
+  it('shows the empty state for no buckets or no series, and a skeleton while loading', () => {
+    const { container, rerender } = render(<StackedBarChart label="Mail" buckets={[]} series={two} />);
+    expect((container.firstElementChild as HTMLElement).getAttribute('aria-label')).toBe('Mail: no data');
+    rerender(<StackedBarChart label="Mail" buckets={DAYS} series={[]} empty="Nothing yet" />);
+    expect(container.textContent).toBe('Nothing yet');
+    rerender(<StackedBarChart label="Mail" buckets={DAYS} series={two} loading height={100} />);
+    expect(container.querySelector('svg')).toBeNull();
+    expect((container.firstElementChild as HTMLElement).style.height).toBe('100px');
+  });
+
+  it('throws on more than five series', () => {
+    const six = Array.from({ length: STACKED_BAR_MAX_SERIES + 1 }, (_, i) => ({ label: `s${i}`, values: [1] }));
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(() => render(<StackedBarChart label="Mail" buckets={['a']} series={six} />)).toThrow('at most 5 series');
+    expect(() => render(<StackedBarChart label="Mail" buckets={['a']} series={six.slice(0, 5)} />)).not.toThrow();
+  });
+
+  it('passes ref, className and rest to the root', () => {
+    const ref = createRef<HTMLDivElement>();
+    const { container } = render(<StackedBarChart ref={ref} id="m" className="extra" label="Mail" buckets={DAYS} series={two} />);
+    expect(ref.current).toBe(container.firstElementChild);
+    expect(ref.current!.id).toBe('m');
+    expect(ref.current!.className).toContain('extra');
+  });
+
+  it('prints totals above bars with showValues="always"', () => {
+    const { container } = render(<StackedBarChart label="Mail" buckets={DAYS} series={two} showValues="always" />);
+    const texts = [...svg(container).querySelectorAll('text')].map((t) => t.textContent);
+    expect(texts).toEqual(expect.arrayContaining(['12', '24', '0', '10']));
   });
 });

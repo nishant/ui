@@ -224,8 +224,12 @@ nonce:
   `<script nonce>` the file's contents.
 - `serveSpa({ dir, csp: 'strict' })` (and `createSpaHandler`) from `nish-ui/server` sends a strict policy
   on HTML answers, hashing every inline script in the built index.html (so the Vite plugin's theme-init
-  script is allowed without copying its hash); pass `connect`/`img` for extra origins and
+  script is allowed without copying its hash); pass `connect`/`img` for extra origins,
+  `frame`/`media`/`worker` to add `frame-src`/`media-src`/`worker-src` (left out unless given), and
   `reportOnly: true` to try it first.
+- `sandboxFrameDocument({ html })` from `nish-ui/server` serves untrusted HTML (mail) to a
+  `SandboxFrame` behind a policy that runs only the frame's own script:
+  https://design.nish.software/#/components/sandbox-frame
 - The components set no inline styles that need `style-src 'unsafe-inline'` beyond CSS custom
   properties on elements, and build their DOM without `innerHTML`, so a Trusted Types policy
   (`require-trusted-types-for 'script'`) passes.
@@ -301,7 +305,7 @@ More than 100 components, each with live stories, props and guidelines on the
   StickyActionBar, ScrollRow, Carousel, DashGrid, Tile, DashEditGrid, DashEditControls
 - **Data and display:** Table, ResponsiveTable, VirtualList, VirtualTable, TreeView, FilterBar, Stat, KpiStrip, Delta, Badge, Avatar, AvatarGroup,
   Kbd, KeyValueList, ListRow, SwipeRow (swipe a row for Done or Snooze on touch), LinkCard, Favicon, RelativeTime, CopyButton, LineChart, BarChart,
-  Sparkline, UptimeBars, ChartLegend, RangeBar, MediaRow, ActivityFeed, Inbox, VisuallyHidden
+  StackedBarChart, Sparkline, UptimeBars, ChartLegend, RangeBar, MediaRow, ActivityFeed, Inbox, SandboxFrame (untrusted HTML such as mail, sandboxed), VisuallyHidden
 - **Flow and canvas:** SplitStage, WorkflowBoard, StepBar, FlowSteps, AgentNode, AnimatedList,
   TickerText, SystemCanvas
 - **Runtime:** NishProvider (strings, locale, direction, portal container), hooks such as

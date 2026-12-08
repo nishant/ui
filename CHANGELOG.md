@@ -4,6 +4,15 @@ Every release of `@nish/ui`, newest first. Versions follow semver. Before 1.0, a
 bump (0.x.0) could require apps to change code. From 1.0.0, a major means app code must change,
 a minor adds, and a patch fixes.
 
+## [3.13.0] - 2026-12-07
+
+### Added
+
+- `StackedBarChart`: bars stacked per bucket for up to five series (`series: { label, tone?, values }[]`, a sixth throws), from zero, with each series labelled directly above the plot with its total. Hover, tap or Left/Right keys select a bucket and show every value and the total under the chart; touch screens print totals above bars at least 26px wide (`showValues="always"` forces it). `loading`, `empty`, `xTicks`, `valueFormat`, a hidden table and right-to-left support. Missing, negative and non-finite values count as zero. New string `chartTotal` ("Total") and constant `STACKED_BAR_MAX_SERIES`. Docs page at https://design.nish.software/#/components/stacked-bar-chart.
+- `SandboxFrame`: untrusted HTML (mail, imported pages) in an `<iframe sandbox="allow-scripts">` that can never gain `allow-same-origin`, forms, popups or top navigation. It takes `src`, `title`, `minHeight` (default 120), `onLink(href)` and `onBlocked()`; it trusts only `message` events from its own frame's window shaped `{ nishFrame: 1, h }` (height, capped at 20,000 px) or `{ nishFrame: 1, link }` (at most 2,048 characters), and blanks itself to `about:blank` on any load after the first. Docs page at https://design.nish.software/#/components/sandbox-frame.
+- `sandboxFrameDocument({ html, remoteImages?, imgSources? })` in `nish-ui/server`: the `{ body, headers }` to serve a `SandboxFrame`. The body starts with a charset meta, a no-referrer meta and the frame script (`SANDBOX_FRAME_SCRIPT`, which posts the height and link taps and reads nothing else); the policy is `sandbox allow-scripts`, `default-src 'none'`, only the frame script's sha256 in `script-src`, `style-src 'unsafe-inline'`, `img-src data:` (plus `https:` with `remoteImages`), `font-src data:`, `form-action 'none'`, `base-uri 'none'` and `frame-ancestors 'self'`, with `Referrer-Policy: no-referrer`, `nosniff` and `no-store`.
+- `serveSpa` / `createSpaHandler` CSP options `frame`, `media` and `worker` add `frame-src`, `media-src` and `worker-src` with exactly the sources given, checked like `connect` and `img`. Left out, the directive is not sent, so existing policies do not change. The object form's type is exported as `SpaCspOptions`.
+
 ## [3.12.0] - 2026-12-06
 
 ### Added
