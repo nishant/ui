@@ -15,7 +15,7 @@ import {
 import { cn } from '../cn';
 import { CHART, seriesColor, tooltipStyle } from '../chart';
 import { isRtl } from './client';
-import { niceTicks } from './charts-classes';
+import { niceTicks, STACKED_BAR_MAX_SERIES } from './charts-classes';
 import { chartNumber, decimateMinMax, mergeRefs } from './data-classes';
 import { Skeleton } from './feedback';
 import { useMediaQuery } from './hooks';
@@ -638,6 +638,232 @@ export function BarChart({
             <tr key={i}>
               <th scope="row">{d.label}</th>
               <td>{fmt(values[i])}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** One series of a StackedBarChart: a value per bucket, in bucket order. */
+export interface StackedBarSeries {
+  /** Shown beside its swatch, in the readout and in the screen-reader table. */
+  label: string;
+  /** Default: the categorical color for the series' position. */
+  tone?: ChartTone;
+  /** One value per bucket. A missing, negative or non-finite value counts as zero. */
+  values: number[];
+}
+
+export interface StackedBarChartProps extends Omit<ComponentPropsWithoutRef<'div'>, 'children'> {
+  /** One label per bar, in order (e.g. days). */
+  buckets: string[];
+  /** At most 5 series, stacked from the bottom in order. More than 5 throws. */
+  series: StackedBarSeries[];
+  /** Plot height in pixels. Default 160. */
+  height?: number;
+  /** Formats the totals, the readout and the table. Default: numbers in `locale`. */
+  valueFormat?: (v: number) => string;
+  /** 'always' prints each bucket's total above its bar; 'auto' (default) does so on touch
+   *  screens only, where bars are at least 26px wide. */
+  showValues?: 'always' | 'auto';
+  /** 'ends' (default) labels the first and last bar; 'all' labels every bar. */
+  xTicks?: 'ends' | 'all';
+  /** Accessible name of the chart. */
+  label: string;
+  /** Show a skeleton of the same height. */
+  loading?: boolean;
+  /** Shown when there are no buckets or no series. Default: the "noData" string. */
+  empty?: ReactNode;
+  /** The locale of the default value format. Default: the provider's locale, else en-US. */
+  locale?: string;
+  /** Merged onto the root's classes. */
+  className?: string;
+  /** The root div. */
+  ref?: Ref<HTMLDivElement>;
+}
+
+const stackValue = (v: number | undefined): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : 0);
+
+/** Bars stacked per bucket (received and sent per day, meeting hours by kind), from zero, for at
+ *  most 5 series in the chart colors. Each series is labelled directly above the plot with its total.
+ *  Hover, tap or Left/Right keys select a bucket and show its values and total under the chart. A
+ *  hidden table carries the data for screen readers. In right-to-left layouts the first bar is at the
+ *  right and the arrow keys follow. */
+export function StackedBarChart({
+  buckets,
+  series,
+  height = 160,
+  valueFormat,
+  showValues = 'auto',
+  xTicks = 'ends',
+  label,
+  loading,
+  empty,
+  locale,
+  className,
+  ref,
+  ...rest
+}: StackedBarChartProps) {
+  if (series.length > STACKED_BAR_MAX_SERIES) {
+    throw new Error(`StackedBarChart takes at most ${STACKED_BAR_MAX_SERIES} series, got ${series.length}`);
+  }
+  const t = useStrings(DISPLAY_STRINGS);
+  const config = useNishContext();
+  const loc = locale ?? config.locale ?? 'en-US';
+  const fmt = valueFormat ?? ((v: number) => chartNumber(v, loc));
+  const [wrapRef, width, wrapEl] = useWidth<HTMLDivElement>();
+  const rootRef = useMemo(() => mergeRefs(wrapRef, ref), [wrapRef, ref]);
+  const rtl = useChartRtl(wrapEl);
+  const coarse = useMediaQuery('(pointer: coarse)');
+  const [picked, setPicked] = useState<number | null>(null);
+  const n = buckets.length;
+  const selected = picked != null && picked < n ? picked : null;
+
+  const pick = useCallback(
+    (clientX: number, el: Element) => {
+      if (!n) return;
+      const rect = el.getBoundingClientRect();
+      const i = Math.min(n - 1, Math.max(0, Math.floor(((clientX - rect.left) / (rect.width || 1)) * n)));
+      setPicked(rtl ? n - 1 - i : i);
+    },
+    [n, rtl],
+  );
+
+  if (loading) return <Skeleton className={cn('w-full rounded-xl', className)} style={{ height }} />;
+
+  if (!n || !series.length) {
+    return (
+      <div
+        {...rest}
+        ref={ref}
+        role="img"
+        aria-label={t.noDataNamed(label)}
+        className={cn('flex w-full items-center justify-center text-sm text-th-hi3', className)}
+        style={{ height, ...rest.style }}
+      >
+        {empty ?? t.noData}
+      </div>
+    );
+  }
+
+  const grid = series.map((s) => buckets.map((_, i) => stackValue(s.values[i])));
+  const totals = buckets.map((_, i) => grid.reduce((sum, row) => sum + row[i], 0));
+  const seriesTotals = grid.map((row) => row.reduce((a, b) => a + b, 0));
+  const vMax = Math.max(0, ...totals) || 1;
+  const plotH = Math.max(0, height - BAR_TOP - BAR_BOTTOM);
+  const baseY = BAR_TOP + plotH;
+  const band = width / n;
+  const barW = Math.max(1, band * 0.72);
+  const printValues = showValues === 'always' || coarse;
+  const slot = (i: number) => (rtl ? n - 1 - i : i);
+  const colors = series.map((s, i) => toneColor(s.tone, i));
+
+  const onKey = (e: KeyboardEvent<SVGSVGElement>) => {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      e.preventDefault();
+      const dir = (e.key === 'ArrowRight' ? 1 : -1) * (rtl ? -1 : 1);
+      setPicked(() => (selected == null ? (dir > 0 ? 0 : n - 1) : Math.min(n - 1, Math.max(0, selected + dir))));
+    } else if (e.key === 'Escape') setPicked(null);
+  };
+
+  const readout =
+    selected != null
+      ? `${buckets[selected]}: ${series.map((s, si) => `${s.label} ${fmt(grid[si][selected])}`).join(', ')}; ${t.chartTotal} ${fmt(totals[selected])}`
+      : '';
+
+  return (
+    <div {...rest} ref={rootRef} className={cn('w-full min-w-0', className)} data-series={series.length}>
+      <ul className="mb-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-th-hi2" aria-hidden="true">
+        {series.map((s, si) => (
+          <li key={si} className="flex min-w-0 items-center gap-1.5">
+            <span className="inline-block size-2.5 shrink-0 rounded-sm forced-colors:bg-[color:CanvasText]" style={{ background: colors[si] }} />
+            <span className="truncate">{s.label}</span>
+            <span className="font-medium tabular-nums text-th-hi">{fmt(seriesTotals[si])}</span>
+          </li>
+        ))}
+      </ul>
+      {width > 0 && (
+        <svg
+          width={width}
+          height={height}
+          role="img"
+          tabIndex={0}
+          aria-label={label}
+          className="block rounded-md outline-none forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-[Highlight] focus-visible:ring-2 focus-visible:ring-th-accent"
+          style={{ touchAction: 'pan-y' }}
+          onPointerDown={(e) => pick(e.clientX, e.currentTarget)}
+          onPointerMove={(e) => {
+            if (e.pointerType === 'mouse' || e.buttons) pick(e.clientX, e.currentTarget);
+          }}
+          onPointerLeave={(e) => {
+            if (e.pointerType === 'mouse') setPicked(null);
+          }}
+          onKeyDown={onKey}
+        >
+          <line x1={0} x2={width} y1={baseY} y2={baseY} stroke={CHART.grid} strokeWidth={1} />
+          {buckets.map((_, i) => {
+            const x = slot(i) * band + (band - barW) / 2;
+            const isSel = selected === i;
+            const dim = selected != null && !isSel ? 0.55 : 1;
+            let y = baseY;
+            const segs = grid.map((row, si) => {
+              const h = (row[i] / vMax) * plotH;
+              y -= h;
+              return h > 0 ? <rect key={si} x={x} y={y} width={barW} height={h} fill={colors[si]} opacity={dim} data-series={si} /> : null;
+            });
+            const top = totals[i] > 0 ? y : baseY - 2;
+            const showVal = isSel || (printValues && (showValues === 'always' || band >= 26));
+            return (
+              <g key={i}>
+                {totals[i] > 0 ? segs : <rect x={x} y={baseY - 2} width={barW} height={2} fill={CHART.grid} />}
+                {showVal && (
+                  <text x={x + barW / 2} y={Math.max(11, top - 4)} textAnchor="middle" fontSize={11} fill={CHART.text} style={{ fontVariantNumeric: 'tabular-nums' }}>
+                    {fmt(totals[i])}
+                  </text>
+                )}
+              </g>
+            );
+          })}
+          {buckets.map((b, i) => {
+            const show = xTicks === 'all' || i === 0 || i === n - 1;
+            if (!show) return null;
+            const atLeft = slot(i) === 0;
+            const anchor = xTicks === 'all' || n === 1 ? 'middle' : atLeft ? 'start' : 'end';
+            const x = xTicks === 'all' || n === 1 ? slot(i) * band + band / 2 : atLeft ? 0 : width;
+            return (
+              <text key={i} x={x} y={height - 6} textAnchor={anchor} fontSize={11} fill={CHART.text}>
+                {b}
+              </text>
+            );
+          })}
+        </svg>
+      )}
+      <div className="mt-1 min-h-5 text-sm tabular-nums text-th-hi2" aria-live="polite">
+        {readout}
+      </div>
+      <table className="sr-only">
+        <caption>{label}</caption>
+        <thead>
+          <tr>
+            <td />
+            {series.map((s, si) => (
+              <th key={si} scope="col">
+                {s.label}
+              </th>
+            ))}
+            <th scope="col">{t.chartTotal}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {buckets.map((b, i) => (
+            <tr key={i}>
+              <th scope="row">{b}</th>
+              {grid.map((row, si) => (
+                <td key={si}>{fmt(row[i])}</td>
+              ))}
+              <td>{fmt(totals[i])}</td>
             </tr>
           ))}
         </tbody>

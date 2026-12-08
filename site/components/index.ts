@@ -101,6 +101,8 @@ import { appErrorBoundary } from './app-error-boundary';
 import { skeletonPresets } from './skeleton-presets';
 import { lineChart } from './line-chart';
 import { barChart } from './bar-chart';
+import { stackedBarChart } from './stacked-bar-chart';
+import { sandboxFrame } from './sandbox-frame';
 import { rangeBar } from './range-bar';
 import { flowSteps } from './flow-steps';
 import { stepBar } from './step-bar';
@@ -249,6 +251,8 @@ export const COMPONENT_DOCS: ComponentDoc[] = [
   skeletonPresets,
   lineChart,
   barChart,
+  stackedBarChart,
+  sandboxFrame,
   rangeBar,
   flowSteps,
   stepBar,

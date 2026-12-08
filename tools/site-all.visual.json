@@ -650,6 +650,16 @@
       "waitFor": "[data-page]"
     },
     {
+      "name": "stacked-bar-chart",
+      "url": "http://localhost:5191/#/components/stacked-bar-chart",
+      "waitFor": "[data-page]"
+    },
+    {
+      "name": "sandbox-frame",
+      "url": "http://localhost:5191/#/components/sandbox-frame",
+      "waitFor": "[data-page]"
+    },
+    {
       "name": "range-bar",
       "url": "http://localhost:5191/#/components/range-bar",
       "waitFor": "[data-page]"

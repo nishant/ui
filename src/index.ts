@@ -186,16 +186,20 @@ export type {
   LinkCardAccent,
   AsyncPanelProps,
 } from './components/data';
-export { LineChart, BarChart, RangeBar } from './components/charts';
+export { LineChart, BarChart, StackedBarChart, RangeBar } from './components/charts';
+export { SandboxFrame } from './components/sandbox-frame';
+export type { SandboxFrameProps } from './components/sandbox-frame';
 export type {
   ChartTone,
   LinePoint,
   LineSeries,
   LineChartProps,
   BarChartProps,
+  StackedBarChartProps,
+  StackedBarSeries,
   RangeBarProps,
 } from './components/charts';
-export { niceTicks } from './components/charts-classes';
+export { niceTicks, STACKED_BAR_MAX_SERIES } from './components/charts-classes';
 export { Tile, DashGrid, KpiStrip, Delta } from './components/dashboard';
 export { tileClass, dashGridClass } from './components/dashboard-classes';
 export type { TileProps, DashGridProps, KpiStripProps, KpiItem, DeltaProps, TileSpan } from './components/dashboard';

@@ -35,3 +35,6 @@ export function niceTicks(min: number, max: number, count: number): { ticks: num
   for (let i = 0; i <= steps; i++) ticks.push(clean(lo + i * step));
   return { ticks, min: lo, max: hi, step };
 }
+
+/** The most series a StackedBarChart takes; more throws. */
+export const STACKED_BAR_MAX_SERIES = 5;

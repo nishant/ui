@@ -2,6 +2,7 @@
 import { createHash } from 'node:crypto';
 import { readFile, stat } from 'node:fs/promises';
 import { resolve, sep } from 'node:path';
+import { checkSources } from './csp-sources';
 
 export interface SpaOptions {
   dir: string; // absolute path of the built UI, e.g. <root>/dist/public
@@ -13,8 +14,31 @@ export interface SpaOptions {
   frameOptions?: false;
   /** Sends a Content-Security-Policy on HTML answers. Off by default. 'strict' or an object builds
    *  default-src 'self'; script-src 'self' <sha256 of every inline <script> in the HTML>; style-src 'self' 'unsafe-inline'; img-src 'self' data: <img>; connect-src 'self' <connect>; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self' (or <frameAncestors>).
+   *  frame, media and worker add frame-src, media-src and worker-src with exactly the sources given
+   *  (pass "'self'" to allow same-origin frames); left out, the directive is not sent and those loads
+   *  fall back to default-src 'self'.
    *  reportOnly sends Content-Security-Policy-Report-Only instead, to try a policy first. */
-  csp?: 'strict' | { connect?: string[]; img?: string[]; script?: string[]; frameAncestors?: string[]; reportOnly?: boolean };
+  csp?: 'strict' | SpaCspOptions;
+}
+
+/** The object form of `SpaOptions.csp`. Every source is checked: one with `;`, `,` or a line break throws. */
+export interface SpaCspOptions {
+  /** Extra connect-src sources after 'self'. */
+  connect?: string[];
+  /** Extra img-src sources after 'self' data:. */
+  img?: string[];
+  /** Extra script-src sources after 'self' and the inline script hashes. */
+  script?: string[];
+  /** frame-src sources, sent only when given (e.g. ["'self'"] for a same-origin frame). */
+  frame?: string[];
+  /** media-src sources, sent only when given. */
+  media?: string[];
+  /** worker-src sources, sent only when given. */
+  worker?: string[];
+  /** frame-ancestors sources. Default 'self'. */
+  frameAncestors?: string[];
+  /** Send Content-Security-Policy-Report-Only instead. */
+  reportOnly?: boolean;
 }
 
 /** Sent on every answer. */
@@ -55,16 +79,6 @@ async function isFile(path: string): Promise<boolean> {
   } catch {
     return false;
   }
-}
-
-type CspOptions = { connect?: string[]; img?: string[]; script?: string[]; frameAncestors?: string[]; reportOnly?: boolean };
-
-function checkSources(list: string[] | undefined): string[] {
-  const out = list ?? [];
-  for (const v of out) {
-    if (/[;,\r\n]/.test(v)) throw new Error(`@nish/ui/server: bad csp source: ${v}`);
-  }
-  return out;
 }
 
 /** 'sha256-...' source for the content of every inline <script> (no src attribute) in the HTML. */
@@ -109,11 +123,15 @@ export function createSpaHandler(o: SpaOptions): (req: Request) => Promise<Respo
   const safety: Record<string, string> = { ...SECURITY_HEADERS };
   if (o.frameOptions !== false) safety['X-Frame-Options'] = 'SAMEORIGIN';
 
-  const cspOpt: CspOptions | undefined = o.csp === 'strict' ? {} : o.csp;
+  const cspOpt: SpaCspOptions | undefined = o.csp === 'strict' ? {} : o.csp;
   const cspConnect = checkSources(cspOpt?.connect);
   const cspImg = checkSources(cspOpt?.img);
   const cspScript = checkSources(cspOpt?.script);
-  const cspFrame = checkSources(cspOpt?.frameAncestors);
+  const cspAncestors = checkSources(cspOpt?.frameAncestors);
+  const cspFrameSrc = checkSources(cspOpt?.frame);
+  const cspMedia = checkSources(cspOpt?.media);
+  const cspWorker = checkSources(cspOpt?.worker);
+  const optional = (name: string, list: string[]): string[] => (list.length ? [[name, ...list].join(' ')] : []);
   const cspHeader = cspOpt?.reportOnly ? 'Content-Security-Policy-Report-Only' : 'Content-Security-Policy';
   const policies = new Map<string, { mtimeMs: number; policy: string }>();
 
@@ -125,10 +143,13 @@ export function createSpaHandler(o: SpaOptions): (req: Request) => Promise<Respo
       ['img-src', "'self'", 'data:', ...cspImg].join(' '),
       ['connect-src', "'self'", ...cspConnect].join(' '),
       "font-src 'self'",
+      ...optional('frame-src', cspFrameSrc),
+      ...optional('media-src', cspMedia),
+      ...optional('worker-src', cspWorker),
       "object-src 'none'",
       "base-uri 'none'",
       "form-action 'self'",
-      ['frame-ancestors', ...(cspFrame.length ? cspFrame : ["'self'"])].join(' '),
+      ['frame-ancestors', ...(cspAncestors.length ? cspAncestors : ["'self'"])].join(' '),
     ].join('; ');
 
   const text = (body: string, status: number): Response =>

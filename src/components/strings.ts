@@ -154,6 +154,8 @@ export interface NishStrings {
   rangeLabel: (low: string, high: string, current: string | null, min: string, max: string) => string;
   /** LineChart: last row of the hidden data table when it was cut short. */
   chartTruncated: (shown: number, total: number) => string;
+  /** StackedBarChart: the total column of the hidden table and the total in the readout. */
+  chartTotal: string;
   /** FilterBar, FilterSheet: title. */
   filters: string;
   /** FilterBar: clear all filters. */
@@ -580,7 +582,7 @@ export const ERROR_STRINGS = {
   errorReload: 'Reload page',
 } satisfies Partial<NishStrings>;
 
-/** @internal Defaults for Toast, Callout, CopyButton, ChartLegend, LineChart, BarChart. */
+/** @internal Defaults for Toast, Callout, CopyButton, ChartLegend, LineChart, BarChart, StackedBarChart. */
 export const DISPLAY_STRINGS = {
   dismiss: 'Dismiss',
   moreCount: (count) => `${count} more`,
@@ -593,6 +595,7 @@ export const DISPLAY_STRINGS = {
   rangeLabel: (low, high, current, min, max) =>
     `Range ${low} to ${high}${current != null ? `, current ${current}` : ''}, within ${min} to ${max}`,
   chartTruncated: (shown, total) => `First ${shown} of ${total} points`,
+  chartTotal: 'Total',
 } satisfies Partial<NishStrings>;
 
 /** @internal Defaults for Field, SearchInput, Chip, Combobox, MultiSelect, TagInput, FilterBar, CommandPalette. */

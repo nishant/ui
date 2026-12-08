@@ -131,6 +131,17 @@ export const cases: Record<string, Case> = {
       label="Bars"
     />
   ),
+  StackedBarChart: () => (
+    <ui.StackedBarChart
+      buckets={['a', 'b']}
+      series={[
+        { label: 'x', values: [1, 2] },
+        { label: 'y', values: [3, 0] },
+      ]}
+      label="Stacks"
+    />
+  ),
+  SandboxFrame: () => <ui.SandboxFrame src="/frame" title="Frame" />,
   BellIcon: () => <ui.BellIcon />,
   BottomNav: () => <ui.BottomNav items={nav} />,
   Breadcrumbs: () => (
