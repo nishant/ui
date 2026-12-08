@@ -37,3 +37,28 @@ export { Markdown } from './components/markdown';
 export type { MarkdownProps } from './components/markdown';
 export { MARKDOWN_MAX, markdownHref, parseMarkdown } from './components/markdown-parse';
 export type { MarkdownAlign, MarkdownBlock, MarkdownDoc, MarkdownInline, MarkdownListItem } from './components/markdown-parse';
+// Highlighting, file tiles and the file viewer.
+export type { MarkdownCodeBlockInfo } from './components/markdown';
+export { markdownCodeFile, markdownPlainText } from './components/markdown-parse';
+export { highlightCode, highlightLanguage, HIGHLIGHT_CLASSES, HIGHLIGHT_MAX } from './components/highlight';
+export type { HighlightToken, TokenKind } from './components/highlight';
+export { ChatFileTile } from './components/chat-files';
+export type { ChatFileTileProps } from './components/chat-files';
+export { fileKindOf, fileLangOf, fileExtLabel } from './components/file-kind';
+export type { ChatFileKind } from './components/file-kind';
+export { FileViewer, FileViewerSheet, FILE_VIEWER_MAX } from './components/file-viewer';
+export type { FileViewerProps, FileViewerSheetProps } from './components/file-viewer';
+export { ChatPickerMenu, ChatVoiceButton, ChatStarter } from './components/chat';
+export type {
+  ChatPickerMenuProps,
+  ChatPickerGroup,
+  ChatPickerOption,
+  ChatVoiceButtonProps,
+  ChatStarterProps,
+  ChatStarterGroup,
+  ChatStarterItem,
+} from './components/chat';
+export { pickerMoveIndex, turnActionsRevealClass } from './components/chat-classes';
+export type { TurnActionsReveal } from './components/chat-classes';
+export { useDictation, useSpeech, pickSpeechVoice, DICTATION_MAX_MS } from './components/voice';
+export type { Dictation, DictationOptions, Speech } from './components/voice';

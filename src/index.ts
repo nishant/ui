@@ -370,3 +370,5 @@ export { GoogleMark } from './components/google-mark';
 export type { GoogleMarkProps } from './components/google-mark';
 export { useIdentity, authErrorFromUrl } from './components/identity';
 export type { UseIdentity, UseIdentityOptions, MeData, AuthErrorCode } from './components/identity';
+export { TaskRow, formatElapsed, taskStateTone } from './components/task-row';
+export type { TaskRowProps, TaskRowState } from './components/task-row';

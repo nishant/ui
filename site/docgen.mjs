@@ -171,6 +171,13 @@ export const COMPONENTS = [
   'ChatQuestionCard',
   'ChatComposer',
   'Markdown',
+  'ChatFileTile',
+  'FileViewer',
+  'FileViewerSheet',
+  'ChatPickerMenu',
+  'ChatVoiceButton',
+  'ChatStarter',
+  'TaskRow',
 ];
 const FUNCTIONS = [
   'toast', 'setDefaultLocale', 'getDefaultLocale', 'dismissToast', 'useToast', 'useTheme', 'mountThemeToggle',
@@ -186,14 +193,17 @@ const FUNCTIONS = [
   'applyAppearance', 'normalizeAppearance',
   'approvalCountdown', 'approvalSide', 'approvalState',
   'toolCallTotals', 'chatSecondsText', 'approvalMinutesLeft', 'canSendChat', 'questionAnswers', 'parseMarkdown', 'markdownHref',
+  'highlightCode', 'markdownCodeFile', 'markdownPlainText', 'fileKindOf',
   'sandboxFrameDocument',
   'zonedTime', 'zonedDate', 'calendarItemDays',
+  'useDictation', 'useSpeech', 'pickSpeechVoice', 'pickerMoveIndex', 'turnActionsRevealClass', 'formatElapsed', 'taskStateTone',
 ];
 const INTERFACES = ['DateRange', 'VirtualListHandle', 'ScrollToIndexOptions', 'TreeNode', 'ThemeState', 'ToastItem', 'ToastOptions', 'SegmentedProps', 'SegmentedOption', 'TabItem', 'MountThemeToggleOptions', 'ChartTheme', 'ShowToastOptions', 'ConfirmDialogOptions', 'KeyValueItem', 'ChartLegendItem',
   'ApiFetchOptions', 'ApiConfig', 'UseResourceOptions', 'Resource', 'FilterBarProps', 'FilterSheetProps', 'UrlStateAdapter', 'SaveStatus', 'NishThemeInitOptions', 'ServiceTokensSectionProps', 'CanvasLayout', 'RoutedEdge',
   'KpiItem', 'DashWidget', 'DashLayout', 'DashCatalogItem', 'DashSpanSource', 'AppearancePrefs', 'ChipFilterOption',
-  'ApprovalFact', 'SwipeAction', 'ToolCall', 'ChatQuestionOption',
+  'ApprovalFact', 'SwipeAction', 'ToolCall', 'ChatQuestionOption', 'MarkdownCodeBlockInfo', 'HighlightToken',
   'StackedBarSeries', 'RankedBarsItem', 'CalendarItem', 'SandboxFrameDocumentOptions', 'SandboxFrameDocument', 'SpaCspOptions',
+  'ChatPickerGroup', 'ChatPickerOption', 'ChatStarterGroup', 'ChatStarterItem', 'DictationOptions', 'Dictation', 'Speech',
 ];
 
 const fromPackage = (node) => !node.getSourceFile().fileName.includes('/node_modules/');

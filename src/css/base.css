@@ -1002,14 +1002,14 @@
     margin-bottom: 0;
   }
   .nish-prose :where(p, ul, ol, blockquote, pre, table, hr, figure) {
-    margin: 0.75em 0;
+    margin: 0.85em 0;
   }
   .nish-prose :where(h1, h2, h3, h4, h5, h6) {
     color: var(--nish-hi);
     font-weight: var(--nish-weight-semibold);
     letter-spacing: var(--nish-tracking-tight);
     line-height: 1.3;
-    margin: 1.4em 0 0.5em;
+    margin: 1.6em 0 0.6em;
   }
   .nish-prose :where(h1) {
     font-size: 1.6em;
@@ -1046,7 +1046,7 @@
     list-style: decimal;
   }
   .nish-prose :where(li) {
-    margin: 0.25em 0;
+    margin: 0.35em 0;
   }
   .nish-prose :where(li)::marker {
     color: var(--nish-hi3);
@@ -1065,6 +1065,7 @@
     accent-color: var(--nish-accent);
   }
   .nish-prose :where(blockquote) {
+    padding-block: 0.15em;
     padding-inline-start: 1em;
     border-inline-start: 3px solid var(--nish-line-strong);
     color: var(--nish-hi2);
@@ -1117,7 +1118,7 @@
     word-break: normal;
   }
   .nish-prose :where(th, td) {
-    padding: 0.4em 0.75em;
+    padding: 0.5em 0.75em;
     border-bottom: 1px solid var(--nish-line);
     text-align: start;
     vertical-align: top;
@@ -1779,5 +1780,63 @@
   .nish-scroll-fade:dir(rtl) {
     mask-image: linear-gradient(to left, var(--nish-fade-start), #000 24px, #000 calc(100% - 24px), var(--nish-fade-end));
     -webkit-mask-image: linear-gradient(to left, var(--nish-fade-start), #000 24px, #000 calc(100% - 24px), var(--nish-fade-end));
+  }
+
+  /* Chat kit (src/components/chat.tsx): the turn enter (opt-in through `animate`), the thinking shimmer, the
+     listening ring of ChatVoiceButton and the ToolCallGroup open transition. Everything that moves sits inside
+     prefers-reduced-motion: no-preference or has a motion-reduce: off path in the component. */
+  @keyframes nish-chat-enter {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes nish-chat-shimmer {
+    from {
+      background-position: 100% 0;
+    }
+    to {
+      background-position: -100% 0;
+    }
+  }
+  @keyframes nish-chat-listen {
+    0% {
+      box-shadow: 0 0 0 0 color-mix(in srgb, var(--nish-accent) 45%, transparent);
+    }
+    100% {
+      box-shadow: 0 0 0 10px color-mix(in srgb, var(--nish-accent) 0%, transparent);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .nish-chat-shimmer {
+      background-image: linear-gradient(90deg, var(--nish-hi3) 0%, var(--nish-hi3) 35%, var(--nish-hi) 50%, var(--nish-hi3) 65%, var(--nish-hi3) 100%);
+      background-size: 200% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: nish-chat-shimmer 1.6s linear infinite;
+    }
+    .nish-chat-collapse::details-content {
+      transition:
+        grid-template-rows 200ms var(--nish-ease-out, ease-out),
+        content-visibility 200ms allow-discrete;
+    }
+  }
+  @media (forced-colors: active) {
+    .nish-chat-shimmer {
+      background-image: none;
+      color: CanvasText;
+    }
+  }
+  .nish-chat-collapse::details-content {
+    display: grid;
+    grid-template-rows: 0fr;
+  }
+  .nish-chat-collapse[open]::details-content {
+    grid-template-rows: 1fr;
   }
 }

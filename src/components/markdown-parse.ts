@@ -36,7 +36,9 @@ export interface MarkdownListItem {
 export type MarkdownBlock =
   | { type: 'paragraph'; children: MarkdownInline[] }
   | { type: 'heading'; level: 1 | 2 | 3 | 4 | 5 | 6; children: MarkdownInline[] }
-  | { type: 'code'; lang: string; text: string }
+  /** `lang` is the first word of the fence's info string; `info` is the whole info string (`ts title="a.ts"`),
+   *  empty for indented code. */
+  | { type: 'code'; lang: string; info: string; text: string }
   | { type: 'quote'; children: MarkdownBlock[] }
   | { type: 'list'; ordered: boolean; start: number; tight: boolean; items: MarkdownListItem[] }
   | { type: 'table'; align: MarkdownAlign[]; head: MarkdownInline[][]; rows: MarkdownInline[][][] }
@@ -98,6 +100,59 @@ export function markdownInlineText(nodes: readonly MarkdownInline[]): string {
   return out;
 }
 
+/** The longest info string `markdownCodeFile` reads. */
+const MAX_INFO = 512;
+const INFO_KEY = /(?:^|\s)(?:title|path|file)=(?:"([^"]*)"|'([^']*)'|(\S+))/;
+const BARE_FILE = /^\S*[^\s/\\.]\.[A-Za-z]{1,8}$/;
+
+/** The file name a fenced code block's info string names, or null: `title="x"`, `title=x`, `path=x`, `file=x`, or
+ *  the whole info string when it is one token with a dot and an extension of 1-8 letters (`notes.md`,
+ *  `src/a.ts`). `ts` and `js {1,3}` are null. */
+export function markdownCodeFile(info: string): string | null {
+  const s = String(info ?? '').trim();
+  if (!s || s.length > MAX_INFO) return null;
+  const m = INFO_KEY.exec(s);
+  if (m) {
+    const v = (m[1] ?? m[2] ?? m[3] ?? '').trim();
+    return v || null;
+  }
+  return BARE_FILE.test(s) ? s : null;
+}
+
+/** The longest text `markdownPlainText` returns. */
+const MAX_PLAIN = 20_000;
+
+/** The text of Markdown for reading aloud: every block's text on its own line, code blocks replaced by `codeBlock`
+ *  (default "Code block."), links as their text, images as their alt text. At most 20,000 characters. */
+export function markdownPlainText(source: string, options: { codeBlock?: string } = {}): string {
+  const doc = parseMarkdown(source);
+  if (doc.plain) return doc.text.slice(0, MAX_PLAIN);
+  const code = options.codeBlock ?? 'Code block.';
+  const parts: string[] = [];
+  let size = 0;
+  const add = (t: string) => {
+    const v = t.trim();
+    if (!v || size >= MAX_PLAIN) return;
+    parts.push(v);
+    size += v.length + 1;
+  };
+  const walk = (blocks: readonly MarkdownBlock[]) => {
+    for (const b of blocks) {
+      if (size >= MAX_PLAIN) return;
+      if (b.type === 'paragraph' || b.type === 'heading') add(markdownInlineText(b.children));
+      else if (b.type === 'code') add(code);
+      else if (b.type === 'quote') walk(b.children);
+      else if (b.type === 'list') for (const item of b.items) walk(item.children);
+      else if (b.type === 'table') {
+        add(b.head.map((c) => markdownInlineText(c)).join(', '));
+        for (const row of b.rows) add(row.map((c) => markdownInlineText(c)).join(', '));
+      }
+    }
+  };
+  walk(doc.blocks);
+  return parts.join('\n').slice(0, MAX_PLAIN);
+}
+
 /** Parses Markdown source: paragraphs, ATX headings, bullet, number and task lists (nested), fenced and indented
  *  code, block quotes, GFM tables and rules; inline code, bold, italic, strikethrough, links, autolinks and images.
  *  Never throws. */
@@ -154,14 +209,14 @@ function dedent(line: string, n: number): string {
 
 /** An opening code fence: its marker (three or more backticks or tildes) and the language word, or null. A
  *  backtick fence whose info string has a backtick is not a fence. Plain string work, no backtracking regex. */
-function openFence(line: string): { marker: string; lang: string } | null {
+function openFence(line: string): { marker: string; lang: string; info: string } | null {
   const m = /^ {0,3}(`{3,}|~{3,})/.exec(line);
   if (!m) return null;
   const info = line.slice(m[0].length).trim();
   if (m[1]![0] === '`' && info.includes('`')) return null;
   let end = 0;
   while (end < info.length && !/\s/.test(info[end]!)) end++;
-  return { marker: m[1]!, lang: info.slice(0, end) };
+  return { marker: m[1]!, lang: info.slice(0, end), info };
 }
 
 /** An ATX heading: its level and its text without the optional closing #s, or null. */
@@ -250,7 +305,7 @@ function parseBlocks(lines: readonly string[], depth: number): MarkdownBlock[] {
         body.push(dedent(l, indent));
         i++;
       }
-      out.push({ type: 'code', lang: fence.lang, text: body.join('\n') });
+      out.push({ type: 'code', lang: fence.lang, info: fence.info, text: body.join('\n') });
       continue;
     }
 
@@ -296,7 +351,7 @@ function parseBlocks(lines: readonly string[], depth: number): MarkdownBlock[] {
         i++;
       }
       while (body.length && blank(body[body.length - 1]!)) body.pop();
-      out.push({ type: 'code', lang: '', text: body.join('\n') });
+      out.push({ type: 'code', lang: '', info: '', text: body.join('\n') });
       continue;
     }
 

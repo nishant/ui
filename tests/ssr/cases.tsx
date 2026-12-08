@@ -407,6 +407,7 @@ export const cases: Record<string, Case> = {
     </ui.Portal>
   ),
   Progress: () => <ui.Progress value={40} aria-label="Upload" />,
+  TaskRow: () => <ui.TaskRow title="Mail sync" state="running" startedAt={NOW - 134_000} progress={0.4} />,
   Radio: () => (
     <ui.RadioGroup aria-label="Pick" defaultValue="a">
       <ui.Radio value="a" label="A" />
@@ -641,6 +642,26 @@ export const chatCases: Record<string, Case> = {
   ChatQuestionCard: () => <chat.ChatQuestionCard question="Which one?" options={[{ label: 'A' }, { label: 'B' }]} onSubmit={() => undefined} onSkip={() => undefined} />,
   ChatComposer: () => <chat.ChatComposer onSend={noop} suggestions={['Summarize the build log']} />,
   Markdown: () => <chat.Markdown source={'# Notes\n\n- one\n- two\n\n| a | b |\n| - | - |\n| `x` | 1 |'} />,
+  ChatFileTile: () => <chat.ChatFileTile name="notes.md" size="3 KB" onOpen={noop} onRemove={noop} />,
+  FileViewer: () => <chat.FileViewer name="notes.md" text={'# Notes\n\n```ts\nconst a = 1;\n```'} />,
+  // The sheet is portaled, so the server renders nothing for it; the wrapper keeps the string non-empty.
+  FileViewerSheet: () => (
+    <div>
+      <chat.FileViewerSheet open onOpenChange={noop} name="data.json" text='{"a":1}' />
+    </div>
+  ),
+  ChatPickerMenu: () => (
+    <chat.ChatPickerMenu label="Model · Med" groups={[{ id: 'model', label: 'Model', value: 'a', options: [{ value: 'a', label: 'A' }], onChange: noop }]} />
+  ),
+  // Renders nothing until mounted (support is decided on the client), so it is wrapped.
+  ChatVoiceButton: () => (
+    <div>
+      <chat.ChatVoiceButton onText={noop} />
+    </div>
+  ),
+  ChatStarter: () => (
+    <chat.ChatStarter title="What can I help with?" groups={[{ label: 'Try asking', items: [{ id: '1', title: 'Summarize the log', onSelect: noop }] }]} />
+  ),
 };
 
 /** Exports that look like components (capitalised functions) but are not. */

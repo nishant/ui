@@ -552,6 +552,47 @@ export interface NishStrings {
   markdownImage: (alt: string) => string;
   /** Markdown: the label of a code block with no language. */
   markdownCode: string;
+  /** ChatFileTile: the label of a file kind (`markdown`, `code`, `text`, `image`, `pdf`, `data`, `other`) when the
+   *  name has no short extension. */
+  chatFileKind: (kind: string) => string;
+  /** ChatFileTile: the open button's name. */
+  chatFileOpen: (name: string) => string;
+  /** FileViewer: the name of the Rendered / Source toggle. */
+  fileViewerMode: string;
+  /** FileViewer: the toggle option that shows Markdown rendered. */
+  fileViewerRendered: string;
+  /** FileViewer: the toggle option that shows the source text. */
+  fileViewerSource: string;
+  /** FileViewer and FileViewerSheet: the Download link. */
+  fileViewerDownload: string;
+  /** FileViewer: announced while the file loads. */
+  fileViewerLoading: string;
+  /** FileViewer: a file that cannot be shown here (a PDF or another binary). */
+  fileViewerNoPreview: string;
+  /** FileViewer: the note under text cut at `shown` characters. */
+  fileViewerTruncated: (shown: string) => string;
+  /** FileViewer: an empty file. */
+  fileViewerEmpty: string;
+  /** ChatPickerMenu: the title of the menu (the sheet's title on a phone). */
+  chatPickerTitle: string;
+  /** ChatVoiceButton: the mic button's name. */
+  chatVoiceDictate: string;
+  /** ChatVoiceButton: the tooltip on how to use it. */
+  chatVoiceHint: string;
+  /** ChatVoiceButton: announced while it listens. */
+  chatVoiceListening: string;
+  /** TaskRow: the state pill of a running task. */
+  chatTaskRunning: string;
+  /** TaskRow: the state pill of a queued task. */
+  chatTaskQueued: string;
+  /** TaskRow: the state pill of a task waiting for someone. */
+  chatTaskWaiting: string;
+  /** TaskRow: the state pill of a finished task. */
+  chatTaskDone: string;
+  /** TaskRow: the state pill of a failed task. */
+  chatTaskFailed: string;
+  /** TaskRow: the progress bar's name. */
+  chatTaskProgress: (title: string) => string;
 }
 
 /* Groups are module-level constants: `useStrings` memoizes on their identity, so never build one inside a
@@ -909,6 +950,17 @@ export const APPROVAL_STRINGS = {
   passkeyLocked: 'Too many tries. Wait a few minutes and try again.',
 } satisfies Partial<NishStrings>;
 
+/** ChatFileTile's kind labels (chatFileKind). */
+const FILE_KIND_LABELS: Record<string, string> = {
+  markdown: 'Markdown',
+  code: 'Code',
+  text: 'Text',
+  image: 'Image',
+  pdf: 'PDF',
+  data: 'Data',
+  other: 'File',
+};
+
 /** @internal Defaults for the chat kit (nish-ui/chat): the turns, ChatThinking, ToolCallGroup, ChatApprovalCard,
  *  ChatComposer and Markdown. */
 export const CHAT_STRINGS = {
@@ -944,6 +996,26 @@ export const CHAT_STRINGS = {
   chatQuestionSkipped: 'Skipped',
   markdownImage: (alt) => `Image: ${alt}`,
   markdownCode: 'Code',
+  chatFileKind: (kind) => FILE_KIND_LABELS[kind] ?? FILE_KIND_LABELS.other!,
+  chatFileOpen: (name) => `Open ${name}`,
+  fileViewerMode: 'View',
+  fileViewerRendered: 'Rendered',
+  fileViewerSource: 'Source',
+  fileViewerDownload: 'Download',
+  fileViewerLoading: 'Loading the file',
+  fileViewerNoPreview: 'This file has no preview here. Download it to open it.',
+  fileViewerTruncated: (shown) => `Showing the first ${shown} characters.`,
+  fileViewerEmpty: 'This file is empty.',
+  chatPickerTitle: 'Options',
+  chatVoiceDictate: 'Dictate',
+  chatVoiceHint: 'Hold to talk, or tap to start and stop',
+  chatVoiceListening: 'Listening…',
+  chatTaskRunning: 'Running',
+  chatTaskQueued: 'Queued',
+  chatTaskWaiting: 'Waiting',
+  chatTaskDone: 'Done',
+  chatTaskFailed: 'Failed',
+  chatTaskProgress: (title) => `${title} progress`,
 } satisfies Partial<NishStrings>;
 
 const AUTH_ERRORS: Record<AuthErrorCode, string> = {

@@ -14,10 +14,11 @@ const statsFile = join(root, '.site-stats.json');
 // the new measured size in this comment (2026-11-11: /components/button 240.3, so 250; 2026-12-03: /overview 165.2 with the sign-in kit, so 175;
 // 2026-12-03: /components/button 251.0 with the dashboard kit's docgen entries, so 260;
 // 2026-12-07: /components/button 261.8 with the StackedBarChart, SandboxFrame and nish-ui/server docgen entries, so 270;
-// 2026-12-08: /frame/modal 130.5 with the calendar view strings in the shared chunk, so 140).
+// 2026-12-08: /frame/modal 130.5 with the calendar view strings in the shared chunk, so 140;
+// 2026-12-08: /components/button 272.3 with the chat-polish docgen entries (highlighting, files, voice, TaskRow), so 280).
 const BUDGETS = {
   '/overview': 175,
-  '/components/button': 270,
+  '/components/button': 280,
   '/frame/modal': 140,
 };
 

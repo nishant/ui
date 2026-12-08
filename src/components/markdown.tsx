@@ -1,8 +1,11 @@
 'use client';
-import { useMemo, type ComponentPropsWithoutRef, type ReactNode, type Ref } from 'react';
+import { Fragment, useMemo, type ComponentPropsWithoutRef, type ReactNode, type Ref } from 'react';
 import { cn } from '../cn';
 import { CopyButton } from './display';
+import { fileLangOf } from './file-kind';
+import { HIGHLIGHT_CLASSES, highlightCode } from './highlight';
 import {
+  markdownCodeFile,
   markdownInlineText,
   markdownLinkHost,
   markdownTextShowsHost,
@@ -19,6 +22,8 @@ export {
   markdownLinkHost,
   markdownTextShowsHost,
   markdownInlineText,
+  markdownCodeFile,
+  markdownPlainText,
   parseMarkdown,
   parseInline,
 } from './markdown-parse';
@@ -32,6 +37,22 @@ export interface MarkdownProps extends Omit<ComponentPropsWithoutRef<'div'>, 'ch
   source: string;
   /** Where http and https links open. Default `_blank` (a new tab). */
   linkTarget?: '_blank' | '_self';
+  /** Called for every fenced or indented code block. Return a node to show instead of the block (a file tile for
+   *  a block whose info string names a file), or `undefined` to keep the highlighted block. `file` is
+   *  `markdownCodeFile(info)`. */
+  renderCode?: (block: MarkdownCodeBlockInfo) => ReactNode | undefined;
+}
+
+/** A code block as `renderCode` sees it. */
+export interface MarkdownCodeBlockInfo {
+  /** The first word of the info string (`ts`), or `''`. */
+  lang: string;
+  /** The whole info string (`ts title="src/a.ts"`), or `''`. */
+  info: string;
+  /** The code. */
+  text: string;
+  /** The file name the info string names, or null. */
+  file: string | null;
 }
 
 type Strings = typeof CHAT_STRINGS;
@@ -39,21 +60,22 @@ type Strings = typeof CHAT_STRINGS;
 interface Ctx {
   target: '_blank' | '_self';
   strings: Strings;
+  renderCode?: MarkdownProps['renderCode'];
 }
 
 const LINK_REL = 'noopener noreferrer nofollow';
 
 /** Safe Markdown for chat replies and notes, rendered into `<div class="nish-prose">` by the package's own parser.
- *  Blocks: paragraphs, ATX headings, bullet, number and task lists (nested), fenced code with a language label and
- *  a copy button, indented code, block quotes, GFM tables and rules. Inline: code, bold, italic, strikethrough,
+ *  Blocks: paragraphs, ATX headings, bullet, number and task lists (nested), fenced code highlighted by
+ *  `highlightCode` with a language (or file name) label and a copy button, scrolling inside itself; indented code, block quotes, GFM tables and rules. Inline: code, bold, italic, strikethrough,
  *  links and autolinks. Raw HTML is shown as text. Links are kept only for http, https and mailto; http and https
  *  links get `rel="noopener noreferrer nofollow"` and a muted `(host)` after text that does not show the host.
  *  Images are never loaded: each is a link "Image: alt" to its URL. Partial input (an unclosed fence or emphasis)
  *  renders without throwing. */
-export function Markdown({ source, linkTarget = '_blank', className, ref, ...rest }: MarkdownProps) {
+export function Markdown({ source, linkTarget = '_blank', renderCode, className, ref, ...rest }: MarkdownProps) {
   const strings = useStrings(CHAT_STRINGS);
   const doc = useMemo(() => parseMarkdown(source), [source]);
-  const ctx: Ctx = { target: linkTarget, strings };
+  const ctx: Ctx = { target: linkTarget, strings, renderCode };
   return (
     <div ref={ref} className={cn('nish-prose min-w-0', className)} {...rest}>
       {doc.plain ? <pre className="whitespace-pre-wrap">{doc.text}</pre> : renderBlocks(doc.blocks, ctx)}
@@ -78,8 +100,12 @@ function renderBlock(b: MarkdownBlock, key: number, ctx: Ctx, tight: boolean): R
       return <hr key={key} />;
     case 'quote':
       return <blockquote key={key}>{renderBlocks(b.children, ctx)}</blockquote>;
-    case 'code':
-      return <CodeBlock key={key} lang={b.lang} text={b.text} strings={ctx.strings} />;
+    case 'code': {
+      const file = markdownCodeFile(b.info);
+      const custom = ctx.renderCode ? ctx.renderCode({ lang: b.lang, info: b.info, text: b.text, file }) : undefined;
+      if (custom !== undefined) return <Fragment key={key}>{custom}</Fragment>;
+      return <CodeBlock key={key} lang={b.lang} file={file} text={b.text} />;
+    }
     case 'list': {
       const items = b.items.map((item, i) => (
         <li key={i}>
@@ -134,15 +160,63 @@ function markdownItemLabel(children: readonly MarkdownBlock[]): string | undefin
   return markdownInlineText(first.children).slice(0, 200) || undefined;
 }
 
-function CodeBlock({ lang, text, strings }: { lang: string; text: string; strings: Strings }) {
+/** @internal Highlighted code tokens as React nodes (role classes only). */
+export function HighlightedText({ lang, text }: { lang: string; text: string }) {
+  const tokens = useMemo(() => highlightCode(lang, text), [lang, text]);
   return (
-    <div className="my-3 overflow-hidden first:mt-0 last:mb-0 rounded-sm border border-th-line bg-th-elevated" data-lang={lang || undefined}>
-      <div className="flex min-h-8 items-center gap-2 border-b border-th-line ps-3 pe-1">
-        <span className="min-w-0 flex-1 truncate font-mono text-2xs text-th-hi3">{lang || strings.markdownCode}</span>
-        <CopyButton text={text} iconOnly size="sm" />
-      </div>
-      <pre className="my-0 rounded-none border-0">
-        <code>{text}</code>
+    <>
+      {tokens.map((tk, i) => {
+        const cls = tk.t ? HIGHLIGHT_CLASSES[tk.t] : undefined;
+        return cls ? (
+          <span key={i} className={cls} data-token={tk.t}>
+            {tk.v}
+          </span>
+        ) : (
+          <Fragment key={i}>{tk.v}</Fragment>
+        );
+      })}
+    </>
+  );
+}
+
+/** @internal A highlighted code block: a header with the language (or the file name) and Copy, then a `pre` that
+ *  scrolls inside itself both ways (at most 28rem tall unless `tall`), so it never widens the page. Used by
+ *  Markdown and FileViewer (which passes `header={false}` and `tall`). */
+export function CodeBlock({
+  lang,
+  file = null,
+  text,
+  tall = false,
+  header = true,
+  className,
+}: {
+  lang: string;
+  file?: string | null;
+  text: string;
+  tall?: boolean;
+  header?: boolean;
+  className?: string;
+}) {
+  const strings = useStrings(CHAT_STRINGS);
+  const hl = lang || (file ? fileLangOf(file) : '');
+  return (
+    <div
+      className={cn('my-3 min-w-0 max-w-full overflow-hidden first:mt-0 last:mb-0 rounded-sm border border-th-line bg-th-elevated', className)}
+      data-lang={lang || undefined}
+      data-file={file ?? undefined}
+    >
+      {header ? (
+        <div className="flex min-h-8 items-center gap-2 border-b border-th-line ps-3 pe-1">
+          <span className="min-w-0 flex-1 truncate font-mono text-2xs text-th-hi3" title={file ?? undefined}>
+            {file ?? (lang || strings.markdownCode)}
+          </span>
+          <CopyButton text={text} iconOnly size="sm" />
+        </div>
+      ) : null}
+      <pre className={cn('my-0 max-w-full overflow-x-auto rounded-none border-0', tall ? null : 'max-h-[28rem] overflow-y-auto')} tabIndex={0}>
+        <code>
+          <HighlightedText lang={hl} text={text} />
+        </code>
       </pre>
     </div>
   );
