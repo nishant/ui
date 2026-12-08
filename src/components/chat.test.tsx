@@ -7,6 +7,9 @@ import { chatCases } from '../../tests/ssr/cases';
 import {
   AssistantMark,
   AssistantTurn,
+  ChatPickerMenu,
+  ChatStarter,
+  ChatVoiceButton,
   ChatApprovalCard,
   ChatAttachment,
   ChatComposer,
@@ -558,5 +561,256 @@ describe('ChatComposer attachments', () => {
     expect(container.querySelector('[data-composer-attachments]')).toBeNull();
     rerender(<ChatComposer onSend={() => undefined} attachments={<ChatAttachment kind="image" title="a.png" />} />);
     expect(container.querySelector('[data-composer-attachments]')?.textContent).toContain('a.png');
+  });
+});
+
+describe('chat polish: composer, turns and motion', () => {
+  it('compact composer starts at one row and keeps the toolbar inside the box', () => {
+    const { container, rerender } = render(<ChatComposer onSend={() => undefined} tools={<button type="button">Attach</button>} />);
+    const box = () => container.querySelector('textarea')!;
+    expect(box().getAttribute('rows')).toBe('2');
+    expect(container.firstElementChild!.hasAttribute('data-compact')).toBe(false);
+    rerender(<ChatComposer compact onSend={() => undefined} tools={<button type="button">Attach</button>} />);
+    expect(box().getAttribute('rows')).toBe('1');
+    expect(box().className).toContain('px-3.5');
+    expect(box().className).toContain('pt-2.5');
+    expect(container.firstElementChild!.hasAttribute('data-compact')).toBe(true);
+    // The toolbar is a sibling of the textarea inside the same rounded box.
+    const rounded = box().parentElement!;
+    expect(rounded.className).toContain('rounded-2xl');
+    expect(rounded.textContent).toContain('Attach');
+  });
+
+  it('animate adds the enter class only when set', () => {
+    const { container, rerender } = render(<UserTurn>Hi</UserTurn>);
+    const root = () => container.firstElementChild as HTMLElement;
+    expect(root().className).not.toContain('nish-chat-enter');
+    expect(root().hasAttribute('data-animate')).toBe(false);
+    rerender(<UserTurn animate>Hi</UserTurn>);
+    expect(root().className).toContain('nish-chat-enter');
+    expect(root().className).toContain('motion-reduce:animate-none');
+    rerender(<AssistantTurn>Hi</AssistantTurn>);
+    expect(root().className).not.toContain('nish-chat-enter');
+    rerender(<AssistantTurn animate>Hi</AssistantTurn>);
+    expect(root().className).toContain('nish-chat-enter');
+    expect(root().hasAttribute('data-animate')).toBe(true);
+  });
+
+  it('AssistantTurn name={false} hides the name line, keeps meta', () => {
+    const { container, rerender } = render(<AssistantTurn name={false}>Reply</AssistantTurn>);
+    expect(screen.queryByText('Assistant')).toBeNull();
+    expect(container.querySelector('.min-h-6')).toBeNull();
+    rerender(<AssistantTurn name={false} meta={<span>Sonnet</span>}>Reply</AssistantTurn>);
+    expect(screen.queryByText('Assistant')).toBeNull();
+    expect(screen.getByText('Sonnet')).toBeTruthy();
+    rerender(<AssistantTurn>Reply</AssistantTurn>);
+    expect(screen.getByText('Assistant')).toBeTruthy();
+  });
+
+  it('TurnActions reveal picks hover (default), tap or always', () => {
+    const actions = [{ id: 'copy', label: 'Copy', icon: <span>c</span>, onClick: () => undefined }];
+    const { rerender } = render(<TurnActions actions={actions} />);
+    const bar = () => screen.getByRole('toolbar');
+    expect(bar().getAttribute('data-reveal')).toBe('hover');
+    expect(bar().className).toContain('pointer-fine:opacity-0');
+    expect(bar().className).not.toContain('pointer-coarse:hidden');
+    rerender(<TurnActions actions={actions} reveal="tap" />);
+    expect(bar().className).toContain('pointer-fine:opacity-0');
+    expect(bar().className).toContain('pointer-coarse:hidden');
+    expect(bar().className).toContain('group-data-[show-actions]/turn:flex');
+    rerender(<TurnActions actions={actions} reveal="always" />);
+    expect(bar().className).not.toContain('opacity-0');
+    expect(bar().className).not.toContain('hidden');
+  });
+
+  it('ChatThinking shimmers only while streaming', () => {
+    const { container, rerender } = render(<ChatThinking streaming>x</ChatThinking>);
+    expect(container.querySelector('.nish-chat-shimmer')).toBeTruthy();
+    rerender(<ChatThinking seconds={3}>x</ChatThinking>);
+    expect(container.querySelector('.nish-chat-shimmer')).toBeNull();
+  });
+
+  it('ToolCallGroup is quiet by default (no border, a collapse transition) and card keeps the border', () => {
+    const calls: ToolCall[] = [{ id: '1', name: 'a', state: 'ok', ms: 100 }];
+    const { container, rerender } = render(<ToolCallGroup calls={calls} />);
+    const root = () => container.firstElementChild as HTMLElement;
+    expect(root().getAttribute('data-variant')).toBe('quiet');
+    expect(root().className).not.toContain('border');
+    expect(container.querySelector('details')!.className).toContain('nish-chat-collapse');
+    rerender(<ToolCallGroup calls={calls} variant="card" />);
+    expect(root().className).toContain('border-th-line');
+  });
+});
+
+describe('ChatPickerMenu', () => {
+  function Picker({ onModel = () => undefined }: { onModel?: (v: string) => void }) {
+    const [model, setModel] = useState('b');
+    const [effort, setEffort] = useState('auto');
+    return (
+      <ChatPickerMenu
+        label={`${model} · ${effort}`}
+        groups={[
+          { id: 'model', label: 'Model', value: model, onChange: (v) => { setModel(v); onModel(v); }, options: [{ value: 'a', label: 'Alpha' }, { value: 'b', label: 'Beta', description: 'Balanced' }, { value: 'c', label: 'Gamma' }] },
+          { id: 'effort', label: 'Effort', value: effort, onChange: setEffort, options: [{ value: 'auto', label: 'Default' }, { value: 'high', label: 'High' }] },
+        ]}
+      />
+    );
+  }
+
+  it('opens a menu of radio groups and picks a row', () => {
+    const onModel = vi.fn();
+    render(<Picker onModel={onModel} />);
+    const pill = screen.getByRole('button', { name: /b · auto/ });
+    expect(pill.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(pill);
+    expect(pill.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByRole('dialog', { name: 'Options' })).toBeTruthy();
+    expect(screen.getAllByRole('radiogroup')).toHaveLength(2);
+    const beta = screen.getByRole('radio', { name: /Beta/ });
+    expect(beta.getAttribute('aria-checked')).toBe('true');
+    expect(beta.className).toContain('pointer-coarse:min-h-11');
+    fireEvent.click(screen.getByRole('radio', { name: 'Gamma' }));
+    expect(onModel).toHaveBeenCalledWith('c');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('button', { name: /c · auto/ })).toBeTruthy();
+  });
+
+  it('arrows move within a group, Enter picks, Escape closes', () => {
+    const onModel = vi.fn();
+    render(<Picker onModel={onModel} />);
+    fireEvent.click(screen.getByRole('button', { name: /b · auto/ }));
+    const beta = screen.getByRole('radio', { name: /Beta/ });
+    beta.focus();
+    fireEvent.keyDown(beta, { key: 'ArrowDown' });
+    const gamma = screen.getByRole('radio', { name: 'Gamma' });
+    expect(document.activeElement).toBe(gamma);
+    fireEvent.keyDown(gamma, { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(screen.getByRole('radio', { name: 'Alpha' }));
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowUp' });
+    expect(document.activeElement).toBe(gamma);
+    // A button activates on Enter as a click.
+    fireEvent.click(gamma);
+    expect(onModel).toHaveBeenCalledWith('c');
+    fireEvent.click(screen.getByRole('button', { name: /c · auto/ }));
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('pickerMoveIndex wraps and jumps', async () => {
+    const { pickerMoveIndex } = await import('./chat-classes');
+    expect(pickerMoveIndex('ArrowDown', 2, 3)).toBe(0);
+    expect(pickerMoveIndex('ArrowUp', 0, 3)).toBe(2);
+    expect(pickerMoveIndex('Home', 2, 3)).toBe(0);
+    expect(pickerMoveIndex('End', 0, 3)).toBe(2);
+    expect(pickerMoveIndex('a', 0, 3)).toBeNull();
+    expect(pickerMoveIndex('ArrowDown', 0, 0)).toBeNull();
+  });
+});
+
+describe('ChatVoiceButton', () => {
+  afterEach(() => {
+    delete (window as unknown as Record<string, unknown>).SpeechRecognition;
+    delete (window as unknown as Record<string, unknown>).webkitSpeechRecognition;
+  });
+
+  it('renders nothing where speech recognition is missing', () => {
+    const { container } = render(<ChatVoiceButton onText={() => undefined} />);
+    expect(container.innerHTML).toBe('');
+  });
+
+  it('holds to talk, toggles on a quick tap, sets aria-pressed and shows the notice once', () => {
+    const instances: { start: ReturnType<typeof vi.fn>; stop: ReturnType<typeof vi.fn>; onend: (() => void) | null }[] = [];
+    class FakeRec {
+      lang = '';
+      interimResults = false;
+      continuous = false;
+      onresult = null;
+      onerror = null;
+      onend: (() => void) | null = null;
+      start = vi.fn();
+      stop = vi.fn(() => this.onend?.());
+      abort = vi.fn();
+      constructor() {
+        instances.push(this);
+      }
+    }
+    (window as unknown as Record<string, unknown>).webkitSpeechRecognition = FakeRec;
+    const seen = vi.fn();
+    const now = vi.spyOn(Date, 'now');
+    render(<ChatVoiceButton onText={() => undefined} notice="Your browser hears the audio." onNoticeSeen={seen} />);
+    const mic = screen.getByRole('button', { name: 'Dictate' });
+    expect(mic.getAttribute('aria-pressed')).toBe('false');
+    // Hold: press, wait, release.
+    now.mockReturnValue(1000);
+    fireEvent.pointerDown(mic, { button: 0, pointerId: 1 });
+    expect(mic.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByText('Your browser hears the audio.')).toBeTruthy();
+    expect(seen).toHaveBeenCalledTimes(1);
+    now.mockReturnValue(2000);
+    fireEvent.pointerUp(mic, { button: 0, pointerId: 1 });
+    expect(instances[0]!.stop).toHaveBeenCalled();
+    expect(mic.getAttribute('aria-pressed')).toBe('false');
+    expect(screen.queryByText('Your browser hears the audio.')).toBeNull();
+    // Quick tap: keeps listening until the next tap.
+    now.mockReturnValue(3000);
+    fireEvent.pointerDown(mic, { button: 0, pointerId: 1 });
+    now.mockReturnValue(3100);
+    fireEvent.pointerUp(mic, { button: 0, pointerId: 1 });
+    expect(mic.getAttribute('aria-pressed')).toBe('true');
+    expect(instances[1]!.stop).not.toHaveBeenCalled();
+    expect(screen.queryByText('Your browser hears the audio.')).toBeNull();
+    expect(seen).toHaveBeenCalledTimes(1);
+    now.mockReturnValue(5000);
+    fireEvent.pointerDown(mic, { button: 0, pointerId: 1 });
+    fireEvent.pointerUp(mic, { button: 0, pointerId: 1 });
+    expect(instances[1]!.stop).toHaveBeenCalled();
+    expect(mic.getAttribute('aria-pressed')).toBe('false');
+    now.mockRestore();
+  });
+
+  it('toggles from the keyboard (a click with detail 0)', () => {
+    class FakeRec {
+      lang = '';
+      interimResults = false;
+      continuous = false;
+      onresult = null;
+      onerror = null;
+      onend: (() => void) | null = null;
+      start = vi.fn();
+      stop = vi.fn(() => this.onend?.());
+      abort = vi.fn();
+    }
+    (window as unknown as Record<string, unknown>).SpeechRecognition = FakeRec;
+    render(<ChatVoiceButton onText={() => undefined} />);
+    const mic = screen.getByRole('button', { name: 'Dictate' });
+    fireEvent.click(mic, { detail: 0 });
+    expect(mic.getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(mic, { detail: 0 });
+    expect(mic.getAttribute('aria-pressed')).toBe('false');
+  });
+});
+
+describe('ChatStarter', () => {
+  it('renders the heading and groups of cards that call onSelect', () => {
+    const pick = vi.fn();
+    const { container } = render(
+      <ChatStarter
+        title="What can I help with?"
+        subtitle="Pick one or type below."
+        groups={[
+          { label: 'Try asking', items: [{ id: 'a', title: 'Summarize the log', description: 'The newest build', onSelect: pick }] },
+          { label: 'Empty', items: [] },
+        ]}
+      />,
+    );
+    expect(screen.getByRole('heading', { name: 'What can I help with?' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Try asking' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Empty' })).toBeNull();
+    const card = screen.getByRole('button', { name: /Summarize the log/ });
+    expect(card.className).toContain('min-h-11');
+    fireEvent.click(card);
+    expect(pick).toHaveBeenCalledTimes(1);
+    expect(container.querySelector('ul')!.className).toContain('sm:grid-cols-2');
   });
 });

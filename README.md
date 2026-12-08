@@ -292,6 +292,7 @@ More than 100 components, each with live stories, props and guidelines on the
   NumberField, Segmented, Chip, ChipFilter, SearchInput, Field, FieldGroup, Label
 - **Feedback:** Toast, Callout, Spinner, Skeleton, Progress, EmptyState, ErrorState, StatusDot,
   Meter, LoadingBar, ConnectionBanner, AppErrorBoundary
+  - TaskRow: one background task with a state pill, a ticking elapsed time and a progress bar (`formatElapsed`)
 - **Overlays:** Modal, Drawer, ConfirmDialog, Popover, DropdownMenu, ContextMenu, Tooltip, HoverCard,
   CommandPalette, Portal
 - **Settings:** SettingsSection, SettingRow, AppearanceFields, ServiceTokensSection (list and revoke service
@@ -300,6 +301,8 @@ More than 100 components, each with live stories, props and guidelines on the
 - **Approvals:** ApprovalSheet (approve or deny one action, with a countdown), PasskeyPrompt
 - **Chat** (`nish-ui/chat`): UserTurn, AssistantTurn (with a streaming caret), AssistantMark, ChatThinking, ToolCallGroup,
   ChatApprovalCard, ChatResultCard, ChatAttachment, ChatQuestionCard, ChatComposer and Markdown (safe: no raw HTML, no remote loads)
+  - Highlighted code (`highlightCode`), ChatFileTile (a tile for a file) and FileViewer / FileViewerSheet (Markdown, code, text, images, PDF download)
+  - ChatPickerMenu (a pill of radio groups: popover, or a bottom sheet on a phone), ChatVoiceButton (hold-to-talk dictation; `useDictation`, `useSpeech` for read aloud) and ChatStarter (the empty-chat start screen)
 - **Layout and navigation:** AppShell (bottom bar, rail and a collapsible sidebar), AppHeader,
   BottomNav, NavRail, MoreSheet, SectionNav, Tabs, Pagination, Breadcrumbs, Accordion,
   Disclosure, PageHeader, PageContainer, SectionHeader, Card, Separator, StickyBar,

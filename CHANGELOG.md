@@ -4,6 +4,30 @@ Every release of `@nish/ui`, newest first. Versions follow semver. Before 1.0, a
 bump (0.x.0) could require apps to change code. From 1.0.0, a major means app code must change,
 a minor adds, and a patch fixes.
 
+## [Unreleased]
+
+### Added
+
+- Syntax highlighting (`nish-ui/chat`): `highlightCode(lang, text)` returns `{ t, v }` tokens (new `highlight.ts`, pure, linear, safe on partial input; over 50,000 characters one plain token) for ts/js/tsx/jsx, json, python, bash/sh/powershell, css, html/xml, yaml, sql, go, rust, diff and markdown; `HIGHLIGHT_CLASSES` maps kinds to role classes; `highlightLanguage`. Markdown code blocks are highlighted, scroll inside themselves (sideways, and at most 28rem tall) and show the file name from the info string.
+- `Markdown` `renderCode({ lang, info, text, file })`: return a node to replace a code block (a file tile). Code blocks keep the whole info string (`info` on the code block type); `markdownCodeFile(info)` reads `title=`, `path=`, `file=` or a bare file name. `markdownPlainText(source)` gives the text to read aloud.
+- `ChatFileTile` (`nish-ui/chat`, new `chat-files.tsx`): a file card (44px or taller, at most 18rem) with an icon by kind or a thumbnail, the name and `EXT · size`; a button with `onOpen`, a link with `href`, else static; `busy`, `error`, `onRemove`. `fileKindOf(name, mime)`, `fileLangOf` and `fileExtLabel`.
+- `FileViewer` and `FileViewerSheet` (`nish-ui/chat`, new `file-viewer.tsx`): Markdown rendered with a Rendered / Source toggle, code and data highlighted (JSON pretty-printed), text wrapped, images fitted, PDFs and other files as a download; never renders file content as HTML and never fetches. The sheet is a bottom Drawer under 768px and a right one from 768px with Copy and Download in the header. Docs page at https://design.nish.software/#/components/chat-files.
+- New icons `FileTextIcon`, `FileCodeIcon`, `BracesIcon`, `DownloadIcon` (internal) and strings `chatFileKind`, `chatFileOpen`, `fileViewerMode`, `fileViewerRendered`, `fileViewerSource`, `fileViewerDownload`, `fileViewerLoading`, `fileViewerNoPreview`, `fileViewerTruncated`, `fileViewerEmpty`.
+- `ChatComposer` `compact`: one row that grows to 8, tighter padding and the toolbar in the same box (at most 104px tall at rest with tools). Default unchanged.
+- `ChatPickerMenu` (`nish-ui/chat`): a pill (`label`, 32px, 44px on touch) that opens `groups` of radio rows (`{ id, label, value, options: { value, label, description? }[], onChange }`) in a Popover from 768px and a bottom Drawer below; 44px rows on touch, arrows within a group, Enter picks, Escape closes; `title`, `disabled`, `closeOnPick` (default true).
+- `ChatVoiceButton` (`nish-ui/chat`): a mic button for dictation. Hold to talk, or a tap under 300 ms to listen until the next tap; a pulsing accent ring (still under reduced motion) and `aria-pressed` while listening; `onText(text, final)`, `lang`, `disabled`, `notice` (shown the first time it listens) and `onNoticeSeen`. Renders nothing where the browser has no speech recognition, decided after mount.
+- `useDictation({ lang?, onText })` and `useSpeech()` (`nish-ui/chat`, new `voice.ts`): the browser's SpeechRecognition (interim results, `processLocally = true` where offered, stops after 30 seconds, never starts by itself) and speechSynthesis (prefers an on-device voice in the page language via `pickSpeechVoice`, cancels on unmount). `DICTATION_MAX_MS`.
+- `ChatStarter` (`nish-ui/chat`): the empty-chat screen: `title`, `subtitle`, `groups` of cards (one column, two from 640px, 44px or taller, two-line clamp) and `children`.
+- `UserTurn` and `AssistantTurn` `animate`: a 180 ms fade and 6px rise (`nish-chat-enter`), off under reduced motion; default false, so nothing animates on load. `AssistantTurn` `name={false}` hides the name line.
+- `TurnActions` `reveal`: `hover` (default, unchanged), `tap` (on touch, only while the turn has `data-show-actions`) or `always`. Helpers `turnActionsRevealClass` and `pickerMoveIndex`.
+- `ChatThinking` shimmers its summary while streaming (`.nish-chat-shimmer`, 1.6 s, off under reduced motion and forced colors).
+- `TaskRow` and `formatElapsed` (root): one background task with an icon, title, truncated detail, a state pill (`running`, `queued`, `waiting`, `done`, `failed`), the elapsed time (ticking once a second only while running, after mount), a Progress bar when `progress` is a number and a spinner otherwise; a link with `href`, a button with `onClick`. Docs page at https://design.nish.software/#/components/task-row.
+- New strings `chatPickerTitle`, `chatVoiceDictate`, `chatVoiceHint`, `chatVoiceListening`, `chatTaskRunning`, `chatTaskQueued`, `chatTaskWaiting`, `chatTaskDone`, `chatTaskFailed` and `chatTaskProgress`.
+
+### Changed
+
+- `ToolCallGroup` is quiet by default: a borderless one-line summary with a tool icon whose list opens with a 200 ms height transition (off under reduced motion). `variant="card"` keeps the bordered look.
+
 ## [3.15.0] - 2026-12-08
 
 ### Added

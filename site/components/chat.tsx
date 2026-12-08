@@ -6,8 +6,11 @@ import {
   ChatApprovalCard,
   ChatAttachment,
   ChatComposer,
+  ChatPickerMenu,
   ChatQuestionCard,
   ChatResultCard,
+  ChatStarter,
+  ChatVoiceButton,
   PaperclipIcon,
   ChatThinking,
   Markdown,
@@ -17,6 +20,106 @@ import {
   type ToolCall,
 } from '../../src/chat';
 import type { ComponentDoc } from './types';
+
+const MODELS = [
+  { value: 'fast', label: 'Fast', description: 'Quick answers' },
+  { value: 'balanced', label: 'Balanced', description: 'The everyday pick' },
+  { value: 'deep', label: 'Deep', description: 'Long, careful work' },
+];
+const EFFORTS = [
+  { value: 'auto', label: 'Default' },
+  { value: 'low', label: 'Low' },
+  { value: 'med', label: 'Medium' },
+  { value: 'high', label: 'High' },
+];
+const EFFORT_SHORT: Record<string, string> = { auto: 'Auto', low: 'Low', med: 'Med', high: 'High' };
+
+/** The model and effort pill of the compact composer demo. */
+function PickerDemo() {
+  const [model, setModel] = useState('balanced');
+  const [effort, setEffort] = useState('med');
+  return (
+    <ChatPickerMenu
+      label={`${MODELS.find((m) => m.value === model)!.label} · ${EFFORT_SHORT[effort]}`}
+      title="Model and effort"
+      groups={[
+        { id: 'model', label: 'Model', value: model, options: MODELS, onChange: setModel },
+        { id: 'effort', label: 'Effort', value: effort, options: EFFORTS, onChange: setEffort },
+      ]}
+    />
+  );
+}
+
+/** A compact composer with attach, dictation and the picker, filling the box from the mic. */
+function CompactComposerDemo() {
+  const [text, setText] = useState('');
+  const [interim, setInterim] = useState('');
+  const [sent, setSent] = useState<string[]>([]);
+  return (
+    <div className="flex w-full flex-col gap-2">
+      <ChatComposer
+        compact
+        value={interim ? `${text}${text ? ' ' : ''}${interim}` : text}
+        onValueChange={(v) => {
+          setInterim('');
+          setText(v);
+        }}
+        onSend={(t) => {
+          setSent((s) => [...s, t].slice(-3));
+          setText('');
+        }}
+        placeholder="Ask anything"
+        tools={
+          <>
+            <IconButton label="Attach a file" size="md">
+              <PaperclipIcon size={18} />
+            </IconButton>
+            <ChatVoiceButton
+              onText={(t, final) => {
+                if (final) {
+                  setInterim('');
+                  setText((cur) => (cur ? `${cur} ${t}` : t));
+                } else setInterim(t);
+              }}
+            />
+          </>
+        }
+        trailing={<PickerDemo />}
+      />
+      {sent.length ? <p className="text-xs text-th-hi3">Sent: {sent.join(' · ')}</p> : null}
+    </div>
+  );
+}
+
+/** Adds a turn on demand, so the enter motion can be seen without animating the turns already there. */
+function MotionDemo() {
+  const [turns, setTurns] = useState<string[]>([]);
+  return (
+    <div className="flex w-full max-w-2xl flex-col gap-4">
+      <UserTurn>This turn was here on load: no motion.</UserTurn>
+      {turns.map((t, i) =>
+        i % 2 === 0 ? (
+          <UserTurn key={i} animate>
+            {t}
+          </UserTurn>
+        ) : (
+          <AssistantTurn key={i} animate name={false}>
+            <Markdown source={t} />
+          </AssistantTurn>
+        ),
+      )}
+      <div>
+        <IconButton
+          label="Add a turn"
+          variant="subtle"
+          onClick={() => setTurns((ts) => [...ts, ts.length % 2 === 0 ? 'A new question.' : 'A new **reply** fades and rises in.'].slice(-6))}
+        >
+          +
+        </IconButton>
+      </div>
+    </div>
+  );
+}
 
 // --- The chat kit (nish-ui/chat) ----------------------------------------------------------
 
@@ -145,9 +248,9 @@ function ComposerDemo({ busy }: { busy: boolean }) {
 export const chatDoc: ComponentDoc = {
   id: 'chat',
   name: 'Chat kit',
-  exports: ['UserTurn', 'AssistantTurn', 'AssistantMark', 'TurnActions', 'ChatThinking', 'ToolCallGroup', 'ChatApprovalCard', 'ChatResultCard', 'ChatAttachment', 'ChatQuestionCard', 'ChatComposer', 'Markdown'],
+  exports: ['UserTurn', 'AssistantTurn', 'AssistantMark', 'TurnActions', 'ChatThinking', 'ToolCallGroup', 'ChatApprovalCard', 'ChatResultCard', 'ChatAttachment', 'ChatQuestionCard', 'ChatComposer', 'ChatPickerMenu', 'ChatVoiceButton', 'ChatStarter', 'Markdown'],
   summary:
-    'The pieces of a chat thread: the person\'s turn, the assistant\'s turn with a streaming caret, collapsible thinking, a group of tool calls, an approval card, a result card, attachment chips, a question card, the composer and safe Markdown. Presentational only: the app brings the messages, the transport and the routes.',
+    'The pieces of a chat thread: the person\'s turn, the assistant\'s turn with a streaming caret, collapsible thinking, a group of tool calls, an approval card, a result card, attachment chips, a question card, the composer with a model picker and dictation, a start screen and safe Markdown. Presentational only: the app brings the messages, the transport and the routes.',
   importLine: "import { AssistantTurn, ChatComposer, Markdown, UserTurn } from '@nish/ui/chat';",
   controls: [
     { key: 'streaming', label: 'Streaming', type: 'boolean' },
@@ -341,6 +444,73 @@ export const chatDoc: ComponentDoc = {
       ),
     },
     {
+      id: 'composer-compact',
+      name: 'Composer, compact',
+      note: 'compact: one row that grows to 8, with the toolbar in the same box (at most 104px tall at rest). Attach, the mic (hold to talk, or tap to start and stop; it only fills the box) and a ChatPickerMenu pill before Send. The mic is hidden where the browser has no speech recognition.',
+      render: () => <CompactComposerDemo />,
+    },
+    {
+      id: 'picker',
+      name: 'Picker menu',
+      note: 'A pill that opens radio groups: a popover from 768px, a bottom sheet below. Rows are 44px on touch; arrows move within a group, Enter picks, Escape closes.',
+      render: () => (
+        <div className="flex w-full justify-end">
+          <PickerDemo />
+        </div>
+      ),
+    },
+    {
+      id: 'starter',
+      name: 'Start screen',
+      note: 'ChatStarter: a heading and groups of cards, one column on a phone and two from 640px. Each card is 44px or taller and clamps to two lines.',
+      wide: true,
+      render: () => (
+        <ChatStarter
+          title="What can I help with?"
+          groups={[
+            {
+              label: 'Try asking',
+              items: [
+                { id: 'a', title: 'Summarize the newest build log', onSelect: () => undefined },
+                { id: 'b', title: 'List open pull requests that wait on me', onSelect: () => undefined },
+                { id: 'c', title: 'What failed last night?', onSelect: () => undefined },
+              ],
+            },
+            {
+              label: 'Skills',
+              items: [
+                { id: 'd', title: 'Weekly report', description: 'Collects the week\'s builds and writes a short summary for the team.', icon: <DocIcon d="M4 4h16v16H4zM8 9h8M8 13h8M8 17h5" />, onSelect: () => undefined },
+                { id: 'e', title: 'Release notes', description: 'Drafts notes from merged pull requests.', icon: <DocIcon d="M12 3v18M3 12h18" />, onSelect: () => undefined },
+              ],
+            },
+          ]}
+        />
+      ),
+    },
+    {
+      id: 'motion',
+      name: 'Turn motion and a nameless reply',
+      note: 'Turns with animate fade and rise in over 180 ms; turns already there on load never animate (set animate only on turns that arrive later). Reduced motion turns it off. name={false} drops the name line and puts the mark beside the first line.',
+      wide: true,
+      render: () => <MotionDemo />,
+    },
+    {
+      id: 'reveal',
+      name: 'Turn actions: reveal',
+      note: 'reveal="always" shows the row at every pointer (the last turn). reveal="tap" hides it on touch until the turn root gets data-show-actions (the app toggles it on a tap); the default hover keeps the row always visible on touch.',
+      wide: true,
+      render: () => (
+        <div className="flex w-full max-w-2xl flex-col gap-5">
+          <AssistantTurn name={false} actions={<TurnActions reveal="always" actions={[
+            { id: 'copy', label: 'Copy', icon: <DocIcon d="M8 8h11v11H8zM5 16V5h11" />, onClick: () => undefined },
+            { id: 'read', label: 'Read aloud', icon: <DocIcon d="M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7" />, onClick: () => undefined },
+          ]} />}>
+            <Markdown source="The build **passed** in 4 min 12 s." />
+          </AssistantTurn>
+        </div>
+      ),
+    },
+    {
       id: 'markdown',
       name: 'Markdown, every block',
       note: 'Headings, emphasis, links with their host, nested and task lists, a quote, a table with inline code, fenced code with copy, indented code, a rule, an image (never loaded: a link instead) and raw HTML shown as text.',
@@ -378,10 +548,15 @@ export function Thread({ turns, running, send, stop }: ThreadProps) {
     'ChatAttachment is a chip for a draft or a sent attachment: kind picks the icon (image, pdf, text, ref), thumbnail replaces it, busy shows a spinner, error turns it red, onRemove adds a 44px remove button, href makes the title a link. Put draft chips in the attachments slot of ChatComposer; the app handles files, drop and paste.',
     'ChatQuestionCard: a question from the assistant with choices. An Other row with a text field is always added; Submit stays off until something is chosen and passes the labels (questionAnswers puts the Other text in place). Pass answered to show the answer read-only; an empty array reads Skipped.',
     'Markdown renders with the package\'s own parser (parseMarkdown) into .nish-prose. Raw HTML is always text, links are kept only for http, https and mailto (markdownHref), external links get rel="noopener noreferrer nofollow" and a muted (host) after text that hides the host, and images are never loaded. Input longer than MARKDOWN_MAX (200,000 characters) renders as plain preformatted text. A partial reply (an unclosed fence or emphasis) renders without throwing.',
+    'ChatComposer compact: one row growing to 8 with the toolbar inside the box. Put attach, ChatVoiceButton and a ChatPickerMenu in tools and trailing.',
+    'ChatPickerMenu takes groups of radio rows ({ id, label, value, options, onChange }) and a label for the pill. It is a Popover from 768px and a bottom Drawer below; it closes after a pick unless closeOnPick is false.',
+    'ChatVoiceButton dictates with the browser\'s SpeechRecognition through useDictation (on-device where the browser offers processLocally, interim results, DICTATION_MAX_MS: 30 seconds at most). It only calls onText: fill the composer and let the person tap Send. It renders nothing where the API is missing; pass notice once to say where the audio goes. useSpeech reads text aloud with speechSynthesis, preferring an on-device voice, and cancels on unmount.',
+    'Motion: animate on UserTurn and AssistantTurn only for turns that arrive after the thread loaded. ChatThinking shimmers while streaming and ToolCallGroup (quiet by default; variant="card" for the bordered look) opens with a height transition. All of it is off under reduced motion.',
+    'ChatStarter is the empty-chat screen: a title, an optional subtitle and groups of cards that call onSelect; children go under the groups.',
     'Keep sample data generic. The kit knows nothing about models, tools or routes: map your own data onto these props.',
   ],
   api: {
-    functions: ['toolCallTotals', 'chatSecondsText', 'approvalMinutesLeft', 'canSendChat', 'questionAnswers', 'parseMarkdown', 'markdownHref'],
-    interfaces: ['ToolCall', 'ChatQuestionOption'],
+    functions: ['toolCallTotals', 'chatSecondsText', 'approvalMinutesLeft', 'canSendChat', 'questionAnswers', 'parseMarkdown', 'markdownHref', 'useDictation', 'useSpeech', 'pickSpeechVoice', 'pickerMoveIndex', 'turnActionsRevealClass'],
+    interfaces: ['ToolCall', 'ChatQuestionOption', 'ChatPickerGroup', 'ChatPickerOption', 'ChatStarterGroup', 'ChatStarterItem', 'DictationOptions', 'Dictation', 'Speech'],
   },
 };

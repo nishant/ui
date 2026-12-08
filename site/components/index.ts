@@ -65,6 +65,7 @@ import { chip } from './chip';
 import { tabs } from './tabs';
 import { inbox } from './inbox';
 import { chatDoc } from './chat';
+import { chatFilesDoc } from './chat-files';
 import { themeToggle } from './theme-toggle';
 import { appearance } from './appearance';
 import { mountThemeToggleDoc } from './mount-theme-toggle';
@@ -135,6 +136,7 @@ import { separator } from './separator';
 import { avatar } from './avatar';
 import { signIn } from './sign-in';
 import { progress } from './progress';
+import { taskRow } from './task-row';
 import { visuallyHidden } from './visually-hidden';
 import { portal } from './portal';
 import { provider } from './provider';
@@ -192,6 +194,7 @@ export const COMPONENT_DOCS: ComponentDoc[] = [
   avatar,
   signIn,
   progress,
+  taskRow,
   visuallyHidden,
   copyButton,
   pageHeader,
@@ -219,6 +222,7 @@ export const COMPONENT_DOCS: ComponentDoc[] = [
   accordion,
   inbox,
   chatDoc,
+  chatFilesDoc,
   themeToggle,
   appearance,
   mountThemeToggleDoc,

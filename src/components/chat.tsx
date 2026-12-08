@@ -1,6 +1,7 @@
 'use client';
 import {
   Fragment,
+  useCallback,
   useEffect,
   useRef,
   useId,
@@ -15,30 +16,54 @@ import {
   approvalCardClass,
   approvalMinutesLeft,
   canSendChat,
+  CHAT_ENTER,
   chatSecondsText,
+  pickerMoveIndex,
   questionAnswers,
   STREAM_CARET,
   STREAM_CARET_AFTER,
   toolCallTotals,
+  turnActionsRevealClass,
   type ChatAttachmentKind,
   type ToolCallState,
+  type TurnActionsReveal,
 } from './chat-classes';
 import { setRef } from './forms-classes';
 import { Disclosure } from './display';
+import { Drawer } from './drawer';
 import { Textarea } from './forms';
-import { ArrowUpIcon, CheckIcon, ClockIcon, FileIcon, ImageIcon, LinkIcon, LoaderIcon, SparkIcon, StopIcon, XIcon } from './icons';
+import { useNarrow } from './hooks';
+import {
+  ArrowUpIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  ClockIcon,
+  FileIcon,
+  ImageIcon,
+  LinkIcon,
+  LoaderIcon,
+  MicIcon,
+  SparkIcon,
+  StopIcon,
+  WrenchIcon,
+  XIcon,
+} from './icons';
+import { Popover } from './popover';
 import { Button, IconButton, Input } from './primitives';
 import { useStrings } from './provider';
 import { CHAT_STRINGS } from './strings';
+import { useDictation } from './voice';
 
 export {
   approvalCardClass,
   approvalMinutesLeft,
   canSendChat,
   chatSecondsText,
+  pickerMoveIndex,
   toolCallTotals,
+  turnActionsRevealClass,
 } from './chat-classes';
-export type { ToolCallState } from './chat-classes';
+export type { ToolCallState, TurnActionsReveal } from './chat-classes';
 
 // ---------------------------------------------------------------------------------
 // Turns
@@ -53,12 +78,15 @@ export interface UserTurnProps extends Omit<ComponentPropsWithoutRef<'div'>, 'ch
   when?: ReactNode;
   /** Actions for this message, usually a <TurnActions />, after the `when` line. */
   actions?: ReactNode;
+  /** Enters with a 180 ms fade and a 6px rise (none under reduced motion). Set it only on turns that arrive after
+   *  the thread loaded, so a long thread never animates in on load. Default false. */
+  animate?: boolean;
 }
 
 /** One message from the person: a bubble on the end side with an optional line under it. */
-export function UserTurn({ children, when, actions, className, ref, ...rest }: UserTurnProps) {
+export function UserTurn({ children, when, actions, animate = false, className, ref, ...rest }: UserTurnProps) {
   return (
-    <div ref={ref} className={cn('group/turn flex min-w-0 flex-col items-end gap-1', className)} {...rest}>
+    <div ref={ref} data-animate={animate ? '' : undefined} className={cn('group/turn flex min-w-0 flex-col items-end gap-1', animate && CHAT_ENTER, className)} {...rest}>
       <div className="max-w-[min(36rem,88%)] min-w-0 whitespace-pre-wrap rounded-2xl rounded-ee-md bg-th-elevated px-3.5 py-2 text-sm leading-relaxed text-th-hi [overflow-wrap:anywhere] forced-colors:border forced-colors:border-[CanvasText]">
         {children}
       </div>
@@ -95,7 +123,8 @@ export interface AssistantTurnProps extends Omit<ComponentPropsWithoutRef<'div'>
   ref?: Ref<HTMLDivElement>;
   /** The reply: Markdown, ChatThinking, ToolCallGroup, cards, in order. */
   children: ReactNode;
-  /** The name over the reply. Default: strings.chatAssistant ("Assistant"). */
+  /** The name over the reply. Default: strings.chatAssistant ("Assistant"). `false` hides the name line (the meta
+   *  still shows when set) and the mark sits beside the first line of the reply. */
   name?: ReactNode;
   /** A small line after the name (the model, a time, the cost). */
   meta?: ReactNode;
@@ -105,21 +134,37 @@ export interface AssistantTurnProps extends Omit<ComponentPropsWithoutRef<'div'>
   streaming?: boolean;
   /** Actions for this reply, usually a <TurnActions />, under the content. */
   actions?: ReactNode;
+  /** Enters with a 180 ms fade and a 6px rise (none under reduced motion). Set it only on turns that arrive after
+   *  the thread loaded. Default false. */
+  animate?: boolean;
 }
 
 /** One reply from the assistant: its mark, a name line and the content column. While `streaming`, a blinking caret
  *  follows the last text (at the end of the last Markdown paragraph) and the content column is aria-busy. */
-export function AssistantTurn({ children, name, meta, mark, streaming = false, actions, className, ref, ...rest }: AssistantTurnProps) {
+export function AssistantTurn({ children, name, meta, mark, streaming = false, actions, animate = false, className, ref, ...rest }: AssistantTurnProps) {
   const strings = useStrings(CHAT_STRINGS);
+  const showName = name !== false;
+  const header = showName || meta != null;
   return (
-    <div ref={ref} data-state={streaming ? 'streaming' : 'done'} className={cn('group/turn flex min-w-0 gap-3', className)} {...rest}>
+    <div
+      ref={ref}
+      data-state={streaming ? 'streaming' : 'done'}
+      data-animate={animate ? '' : undefined}
+      className={cn('group/turn flex min-w-0 gap-3', animate && CHAT_ENTER, className)}
+      {...rest}
+    >
       {mark === undefined ? <AssistantMark /> : mark}
       <div className="min-w-0 flex-1">
-        <div className="mb-1 flex min-h-6 flex-wrap items-center gap-x-2 text-xs text-th-hi3">
-          <span className="font-semibold text-th-hi2">{name ?? strings.chatAssistant}</span>
-          {meta}
-        </div>
-        <div aria-busy={streaming || undefined} className={cn('min-w-0 space-y-2.5 text-sm leading-relaxed text-th-hi', streaming && STREAM_CARET_AFTER)}>
+        {header ? (
+          <div className="mb-1 flex min-h-6 flex-wrap items-center gap-x-2 text-xs text-th-hi3">
+            {showName ? <span className="font-semibold text-th-hi2">{name ?? strings.chatAssistant}</span> : null}
+            {meta}
+          </div>
+        ) : null}
+        <div
+          aria-busy={streaming || undefined}
+          className={cn('min-w-0 space-y-2.5 text-sm leading-relaxed text-th-hi', !header && 'pt-px', streaming && STREAM_CARET_AFTER)}
+        >
           {children}
           {streaming ? <span aria-hidden="true" data-chat-caret="" className={STREAM_CARET} /> : null}
         </div>
@@ -147,11 +192,16 @@ export interface TurnActionsProps extends Omit<ComponentPropsWithoutRef<'div'>, 
   actions: readonly TurnAction[];
   /** The row's accessible name. Default: strings.chatTurnActions ("Message actions"). */
   label?: string;
+  /** When the row shows. hover (default): on hover or focus of its turn with a mouse, always on touch. tap: the
+   *  same with a mouse; on touch only while the turn root has `data-show-actions` (the app toggles it on a tap of
+   *  the turn). always: at every pointer (the last turn of a thread). */
+  reveal?: TurnActionsReveal;
 }
 
 /** A row of small icon buttons under a turn (Copy, Edit, Branch). On a fine pointer it shows on hover or focus of
- *  its turn; on touch it always shows and each button is 44px. No actions renders nothing. */
-export function TurnActions({ actions, label, className, ref, ...rest }: TurnActionsProps) {
+ *  its turn; on touch it always shows (or, with `reveal="tap"`, after a tap on the turn) and each button is 44px.
+ *  No actions renders nothing. */
+export function TurnActions({ actions, label, reveal = 'hover', className, ref, ...rest }: TurnActionsProps) {
   const strings = useStrings(CHAT_STRINGS);
   if (actions.length === 0) return null;
   return (
@@ -160,10 +210,8 @@ export function TurnActions({ actions, label, className, ref, ...rest }: TurnAct
       role="toolbar"
       aria-label={label ?? strings.chatTurnActions}
       data-turn-actions=""
-      className={cn(
-        'flex items-center gap-0.5 transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover/turn:opacity-100 pointer-fine:focus-within:opacity-100',
-        className,
-      )}
+      data-reveal={reveal}
+      className={cn('flex items-center gap-0.5', turnActionsRevealClass(reveal), className)}
       {...rest}
     >
       {actions.map((a) => (
@@ -215,7 +263,11 @@ export function ChatThinking({ children, seconds, streaming = false, defaultOpen
       ref={ref}
       size="sm"
       defaultOpen={defaultOpen}
-      summary={<span aria-live={streaming ? 'polite' : undefined}>{summary}</span>}
+      summary={
+        <span aria-live={streaming ? 'polite' : undefined} data-shimmer={streaming ? '' : undefined} className={streaming ? 'nish-chat-shimmer' : undefined}>
+          {summary}
+        </span>
+      }
       className={className}
       {...rest}
     >
@@ -253,6 +305,9 @@ export interface ToolCallGroupProps extends Omit<ComponentPropsWithoutRef<'div'>
   calls: readonly ToolCall[];
   /** Starts open. Default false. */
   defaultOpen?: boolean;
+  /** quiet (default): a borderless one-line summary with a tool icon, and the list in a soft box that opens with a
+   *  height transition. card: the bordered box of earlier versions. */
+  variant?: 'quiet' | 'card';
 }
 
 function ToolStateGlyph({ state, strings }: { state: ToolCallState; strings: typeof CHAT_STRINGS }) {
@@ -278,17 +333,20 @@ function ToolStateGlyph({ state, strings }: { state: ToolCallState; strings: typ
 
 /** The tool calls of one reply, collapsed under "Used 3 tools" (or "Using 3 tools" while any runs) with the total
  *  time. Open, one row per call: icon, monospace name, detail (from 640px), duration and a state glyph with a
- *  screen reader label. Renders nothing with no calls. */
-export function ToolCallGroup({ calls, defaultOpen = false, className, ref, ...rest }: ToolCallGroupProps) {
+ *  screen reader label. The quiet look (default) is a borderless summary line whose list opens with a 200 ms
+ *  height transition (none under reduced motion). Renders nothing with no calls. */
+export function ToolCallGroup({ calls, defaultOpen = false, variant = 'quiet', className, ref, ...rest }: ToolCallGroupProps) {
   const strings = useStrings(CHAT_STRINGS);
   if (!calls.length) return null;
   const { running, totalMs } = toolCallTotals(calls);
   const label = running ? strings.chatUsingTools(calls.length) : strings.chatUsedTools(calls.length);
+  const card = variant === 'card';
   return (
     <div
       ref={ref}
       data-state={running ? 'running' : 'done'}
-      className={cn('min-w-0 rounded-lg border border-th-line px-3', className)}
+      data-variant={variant}
+      className={cn('min-w-0', card && 'rounded-lg border border-th-line px-3', className)}
       {...rest}
     >
       <Disclosure
@@ -296,13 +354,22 @@ export function ToolCallGroup({ calls, defaultOpen = false, className, ref, ...r
         defaultOpen={defaultOpen}
         summary={
           <span className="flex min-w-0 items-center gap-2">
+            {card ? null : running ? (
+              <LoaderIcon size={13} aria-hidden="true" className="shrink-0 animate-spin text-th-accent motion-reduce:animate-none" />
+            ) : (
+              <WrenchIcon size={13} aria-hidden="true" className="shrink-0" />
+            )}
             <span className="min-w-0 truncate">{label}</span>
-            {totalMs > 0 ? <span className="ms-auto shrink-0 tabular-nums">{strings.chatSeconds(chatSecondsText(totalMs))}</span> : null}
+            {totalMs > 0 ? <span className={cn('shrink-0 tabular-nums', card && 'ms-auto')}>{strings.chatSeconds(chatSecondsText(totalMs))}</span> : null}
           </span>
         }
-        className="[&>div]:-ms-3 [&>div]:-me-3 [&>div]:pb-0 [&>div]:ps-0 [&>div]:pt-0"
+        className={
+          card
+            ? '[&>div]:-ms-3 [&>div]:-me-3 [&>div]:pb-0 [&>div]:ps-0 [&>div]:pt-0'
+            : 'nish-chat-collapse [&>div]:min-h-0 [&>div]:overflow-hidden [&>div]:pb-0 [&>div]:ps-0 [&>div]:pt-0'
+        }
       >
-        <ul className="border-t border-th-line">
+        <ul className={card ? 'border-t border-th-line' : 'mt-1 mb-1 overflow-hidden rounded-lg border border-th-line bg-th-surface'}>
           {calls.map((c) => (
             <li key={c.id} data-state={c.state} className="flex min-h-9 min-w-0 items-center gap-2 border-b border-th-line px-3 text-xs last:border-b-0">
               {c.icon != null ? (
@@ -736,10 +803,13 @@ export interface ChatComposerProps
   trailing?: ReactNode;
   /** The box's accessible name. Default: strings.chatMessage ("Message"). */
   label?: string;
+  /** One row at rest that grows to 8, tighter padding, and the toolbar under the text in the same box: at most
+   *  104px tall at rest with tools. Default false (two rows growing to 12). */
+  compact?: boolean;
 }
 
-/** The message box of a chat: suggestion chips, a textarea that grows up to 12 lines, and a toolbar with slots and
- *  the Send button. Enter sends, Shift+Enter adds a line, and Enter while an IME is composing never sends. Send is
+/** The message box of a chat: suggestion chips, a textarea that grows up to 12 lines (one row growing to 8 with
+ *  `compact`), and a toolbar with slots and the Send button. Enter sends, Shift+Enter adds a line, and Enter while an IME is composing never sends. Send is
  *  off for blank text; while `busy` it becomes Stop. Controlled or uncontrolled; uncontrolled, it clears after a
  *  send. */
 export function ChatComposer({
@@ -757,6 +827,7 @@ export function ChatComposer({
   attachments,
   trailing,
   label,
+  compact = false,
   textareaRef,
   className,
   ref,
@@ -788,7 +859,14 @@ export function ChatComposer({
   const ready = canSendChat(text, busy, disabled);
 
   return (
-    <div ref={ref} data-state={busy ? 'busy' : 'idle'} data-disabled={disabled ? '' : undefined} className={cn('flex min-w-0 flex-col gap-2', className)} {...rest}>
+    <div
+      ref={ref}
+      data-state={busy ? 'busy' : 'idle'}
+      data-disabled={disabled ? '' : undefined}
+      data-compact={compact ? '' : undefined}
+      className={cn('flex min-w-0 flex-col gap-2', className)}
+      {...rest}
+    >
       {suggestions && suggestions.length ? (
         <div role="group" aria-label={strings.chatSuggestions} className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5">
           {suggestions.map((s) => (
@@ -823,17 +901,20 @@ export function ChatComposer({
           onCompositionEnd={() => {
             composing.current = false;
           }}
-          rows={2}
-          autoGrow={{ maxRows: 12 }}
+          rows={compact ? 1 : 2}
+          autoGrow={{ maxRows: compact ? 8 : 12 }}
           maxLength={maxLength}
           disabled={disabled}
           placeholder={placeholder}
           aria-label={label ?? strings.chatMessage}
-          className="rounded-2xl border-0 bg-transparent px-4 pt-3 hover:border-0 focus:ring-0"
+          className={cn(
+            'rounded-2xl border-0 bg-transparent hover:border-0 focus:ring-0',
+            compact ? 'min-h-0 px-3.5 pt-2.5 pb-1' : 'px-4 pt-3',
+          )}
         />
-        <div className="flex min-w-0 flex-wrap items-center gap-1 px-2 pb-2">
-          {tools != null ? <div className="flex min-w-0 flex-wrap items-center gap-1">{tools}</div> : null}
-          <div className="ms-auto flex min-w-0 items-center gap-1">
+        <div className={cn('flex min-w-0 items-center gap-1', compact ? 'flex-nowrap px-1.5 pb-1.5' : 'flex-wrap px-2 pb-2')}>
+          {tools != null ? <div className={cn('flex min-w-0 items-center gap-1', compact ? 'shrink-0' : 'flex-wrap')}>{tools}</div> : null}
+          <div className={cn('ms-auto flex min-w-0 items-center gap-1', compact && 'shrink justify-end')}>
             {trailing}
             {busy ? (
               <IconButton label={strings.chatStop} variant="subtle" onClick={onStop} disabled={!onStop || disabled} className="rounded-full">
@@ -852,6 +933,390 @@ export function ChatComposer({
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------
+// ChatPickerMenu
+// ---------------------------------------------------------------------------------
+
+/** One choice in a ChatPickerMenu group. */
+export interface ChatPickerOption {
+  value: string;
+  label: string;
+  /** A quieter line under the label. */
+  description?: string;
+}
+
+/** One group of radio rows in a ChatPickerMenu (a model, an effort). */
+export interface ChatPickerGroup {
+  /** A stable key. */
+  id: string;
+  /** The group's heading. */
+  label: string;
+  /** The chosen value. */
+  value: string;
+  options: readonly ChatPickerOption[];
+  /** Called with the picked value. */
+  onChange: (value: string) => void;
+}
+
+export interface ChatPickerMenuProps extends Omit<ComponentPropsWithoutRef<'button'>, 'children' | 'onChange' | 'title'> {
+  /** The pill button. */
+  ref?: Ref<HTMLButtonElement>;
+  /** What the pill shows ("Sonnet 5.5 · Med"). */
+  label: ReactNode;
+  /** The groups of radio rows, in order. */
+  groups: readonly ChatPickerGroup[];
+  /** The menu's name, and the sheet's title on a phone. Default: strings.chatPickerTitle ("Options"). */
+  title?: string;
+  /** Turns the pill off. */
+  disabled?: boolean;
+  /** Closes the menu after a pick. Default true. */
+  closeOnPick?: boolean;
+}
+
+function PickerGroups({ groups, onPicked }: { groups: readonly ChatPickerGroup[]; onPicked: () => void }) {
+  const baseId = useId();
+  return (
+    <div className="flex flex-col gap-2">
+      {groups.map((g, gi) => {
+        const headingId = `${baseId}-${gi}`;
+        const checkedIndex = Math.max(0, g.options.findIndex((o) => o.value === g.value));
+        const pick = (value: string) => {
+          if (value !== g.value) g.onChange(value);
+          onPicked();
+        };
+        const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>, index: number) => {
+          const next = pickerMoveIndex(e.key, index, g.options.length);
+          if (next !== null) {
+            e.preventDefault();
+            const rows = e.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="radio"]');
+            rows?.[next]?.focus();
+          }
+        };
+        return (
+          <div key={g.id} role="radiogroup" aria-labelledby={headingId} data-group={g.id} className="flex flex-col">
+            <div id={headingId} className="px-2 pb-1 pt-1.5 text-xs font-medium text-th-hi3">
+              {g.label}
+            </div>
+            {g.options.map((o, i) => {
+              const checked = o.value === g.value;
+              return (
+                <button
+                  key={o.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={checked}
+                  data-value={o.value}
+                  data-state={checked ? 'checked' : 'unchecked'}
+                  tabIndex={i === checkedIndex ? 0 : -1}
+                  data-autofocus={gi === 0 && i === checkedIndex ? '' : undefined}
+                  onClick={() => pick(o.value)}
+                  onKeyDown={(e) => onKeyDown(e, i)}
+                  className={cn(
+                    'flex min-h-9 w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-start transition-colors hover:bg-th-overlay focus-visible:outline-2 focus-visible:outline-th-accent pointer-coarse:min-h-11',
+                    checked && 'text-th-hi',
+                  )}
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className={cn('block text-sm [overflow-wrap:anywhere]', checked ? 'font-medium text-th-hi' : 'text-th-hi2')}>{o.label}</span>
+                    {o.description ? <span className="block text-xs text-th-hi3 [overflow-wrap:anywhere]">{o.description}</span> : null}
+                  </span>
+                  <span aria-hidden="true" className="grid size-4 shrink-0 place-items-center text-th-accent forced-colors:text-[Highlight]">
+                    {checked ? <CheckIcon size={16} /> : null}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** A small pill in a composer toolbar that shows the current choices ("Sonnet 5.5 · Med") and opens a menu of
+ *  radio groups: a Popover on screens from 768px, a bottom sheet (Drawer) below. Rows are 44px on touch; arrows
+ *  move within a group, Enter or Space picks, Escape closes. */
+export function ChatPickerMenu({ label, groups, title, disabled = false, closeOnPick = true, className, ref, onClick, ...rest }: ChatPickerMenuProps) {
+  const strings = useStrings(CHAT_STRINGS);
+  const [open, setOpen] = useState(false);
+  const narrow = useNarrow();
+  const anchor = useRef<HTMLButtonElement | null>(null);
+  const name = title ?? strings.chatPickerTitle;
+  const onPicked = () => {
+    if (closeOnPick) setOpen(false);
+  };
+  const body = <PickerGroups groups={groups} onPicked={onPicked} />;
+  return (
+    <>
+      <button
+        {...rest}
+        ref={(node) => {
+          anchor.current = node;
+          setRef(ref, node);
+        }}
+        type="button"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        data-state={open ? 'open' : 'closed'}
+        disabled={disabled}
+        onClick={(e) => {
+          onClick?.(e);
+          if (!e.defaultPrevented) setOpen((o) => !o);
+        }}
+        className={cn(
+          'inline-flex h-8 max-w-full min-w-0 items-center gap-1 rounded-full px-2.5 text-xs font-medium text-th-hi2 transition-colors hover:bg-th-elevated hover:text-th-hi focus-visible:outline-2 focus-visible:outline-th-accent disabled:pointer-events-none disabled:text-th-ghost pointer-coarse:h-auto pointer-coarse:min-h-11 data-[state=open]:bg-th-elevated forced-colors:border forced-colors:border-[ButtonText]',
+          className,
+        )}
+      >
+        <span className="min-w-0 truncate">{label}</span>
+        <ChevronDownIcon size={14} aria-hidden="true" className="shrink-0 text-th-hi3" />
+      </button>
+      {narrow ? (
+        <Drawer open={open} onOpenChange={setOpen} side="bottom" size="sm" title={name}>
+          {body}
+        </Drawer>
+      ) : (
+        <Popover open={open} onOpenChange={(o) => setOpen(o)} anchor={anchor} side="top" align="end" width={288} aria-label={name} className="p-1.5">
+          {body}
+        </Popover>
+      )}
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------------
+// ChatVoiceButton
+// ---------------------------------------------------------------------------------
+
+/** A press shorter than this is a tap: it toggles listening instead of holding. */
+const TAP_MS = 300;
+
+export interface ChatVoiceButtonProps extends Omit<ComponentPropsWithoutRef<'button'>, 'children' | 'onChange'> {
+  /** The button. */
+  ref?: Ref<HTMLButtonElement>;
+  /** Called as words arrive: `final` false is the phrase so far (replace the last interim text), true a finished
+   *  phrase to keep. Fill the composer with it; never send by voice. */
+  onText: (text: string, final: boolean) => void;
+  /** Turns the button off. */
+  disabled?: boolean;
+  /** The language to hear. Default: the page's `lang`. */
+  lang?: string;
+  /** A line shown under the button the first time it listens (where the audio goes). Stop passing it once
+   *  `onNoticeSeen` has fired. */
+  notice?: string;
+  /** Called once, when the notice was shown. */
+  onNoticeSeen?: () => void;
+}
+
+/** A mic button for dictation into a composer. Hold to talk (press starts, release stops); a tap under 300 ms
+ *  starts listening until the next tap. While listening: a pulsing accent ring (a still ring under reduced
+ *  motion) and `aria-pressed`. 44px on touch. Renders nothing where the browser has no speech recognition (decided
+ *  after mount, so it never mismatches the server HTML). */
+export function ChatVoiceButton({
+  onText,
+  disabled = false,
+  lang,
+  notice,
+  onNoticeSeen,
+  className,
+  ref,
+  onPointerDown,
+  onPointerUp,
+  onPointerCancel,
+  onClick,
+  ...rest
+}: ChatVoiceButtonProps) {
+  const strings = useStrings(CHAT_STRINGS);
+  const { supported, listening, start, stop } = useDictation({ lang, onText });
+  const pressedAt = useRef<number | null>(null);
+  const latched = useRef(false);
+  // Each start is a session; the notice belongs to the session it was first shown in.
+  const [session, setSession] = useState(0);
+  const [noticeSession, setNoticeSession] = useState(-1);
+  const noticeSeen = useRef(false);
+
+  useEffect(() => {
+    if (!listening) latched.current = false;
+  }, [listening]);
+
+  const begin = () => {
+    const next = session + 1;
+    setSession(next);
+    if (notice && !noticeSeen.current) {
+      noticeSeen.current = true;
+      setNoticeSession(next);
+      onNoticeSeen?.();
+    }
+    start();
+  };
+  const showNotice = listening && noticeSession === session;
+
+  const end = useCallback(() => {
+    latched.current = false;
+    pressedAt.current = null;
+    stop();
+  }, [stop]);
+
+  if (!supported) return null;
+
+  return (
+    <span className="relative inline-flex">
+      <button
+        {...rest}
+        ref={ref}
+        type="button"
+        aria-label={strings.chatVoiceDictate}
+        title={strings.chatVoiceHint}
+        aria-pressed={listening}
+        data-state={listening ? 'active' : 'inactive'}
+        disabled={disabled}
+        onContextMenu={(e) => e.preventDefault()}
+        onPointerDown={(e) => {
+          onPointerDown?.(e);
+          if (e.defaultPrevented || disabled || e.button !== 0) return;
+          if (listening && latched.current) {
+            // A tap while latched: stop.
+            end();
+            pressedAt.current = -1;
+            return;
+          }
+          try {
+            e.currentTarget.setPointerCapture(e.pointerId);
+          } catch {
+            // Not capturable (a synthetic event).
+          }
+          pressedAt.current = Date.now();
+          begin();
+        }}
+        onPointerUp={(e) => {
+          onPointerUp?.(e);
+          const at = pressedAt.current;
+          pressedAt.current = null;
+          if (at === null || at === -1) return;
+          if (Date.now() - at < TAP_MS) latched.current = true;
+          else end();
+        }}
+        onPointerCancel={(e) => {
+          onPointerCancel?.(e);
+          if (pressedAt.current !== null && pressedAt.current !== -1) end();
+          pressedAt.current = null;
+        }}
+        onClick={(e) => {
+          onClick?.(e);
+          // Keyboard (Enter or Space) clicks have detail 0: toggle. Pointer clicks were handled above.
+          if (e.detail !== 0 || e.defaultPrevented) return;
+          if (listening) end();
+          else {
+            latched.current = true;
+            begin();
+          }
+        }}
+        className={cn(
+          'grid size-9 shrink-0 touch-none select-none place-items-center rounded-lg text-th-hi2 transition-colors hover:bg-th-elevated hover:text-th-hi focus-visible:outline-2 focus-visible:outline-th-accent disabled:pointer-events-none disabled:text-th-ghost pointer-coarse:size-11 forced-colors:text-[ButtonText]',
+          listening &&
+            'rounded-full bg-th-accent-soft text-th-accent ring-2 ring-th-accent hover:bg-th-accent-soft hover:text-th-accent animate-[nish-chat-listen_1.4s_ease-out_infinite] motion-reduce:animate-none forced-colors:outline forced-colors:outline-2 forced-colors:outline-[Highlight]',
+          className,
+        )}
+      >
+        <MicIcon size={18} />
+      </button>
+      {listening ? (
+        <span role="status" className="sr-only">
+          {strings.chatVoiceListening}
+        </span>
+      ) : null}
+      {showNotice && notice ? (
+        <span
+          data-voice-notice=""
+          className="absolute bottom-full start-0 z-[var(--nish-z-tooltip,60)] mb-2 w-max max-w-[min(18rem,80vw)] rounded-md border border-th-line bg-th-elevated px-2.5 py-1.5 text-xs text-th-hi2 shadow-pop"
+        >
+          {notice}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
+// ---------------------------------------------------------------------------------
+// ChatStarter
+// ---------------------------------------------------------------------------------
+
+/** One card in a ChatStarter group. */
+export interface ChatStarterItem {
+  id: string;
+  title: string;
+  /** A quieter line, clamped to two lines. */
+  description?: string;
+  /** A 16px icon before the title. */
+  icon?: ReactNode;
+  onSelect: () => void;
+}
+
+/** One labelled group of cards in a ChatStarter. */
+export interface ChatStarterGroup {
+  label: string;
+  items: readonly ChatStarterItem[];
+}
+
+export interface ChatStarterProps extends Omit<ComponentPropsWithoutRef<'div'>, 'title' | 'children'> {
+  /** The root element. */
+  ref?: Ref<HTMLDivElement>;
+  /** The heading ("What can I help with?"). */
+  title: ReactNode;
+  /** A quieter line under the heading. */
+  subtitle?: ReactNode;
+  /** Groups of cards (prompts to try, skills). Empty groups are skipped. */
+  groups?: readonly ChatStarterGroup[];
+  /** Under the groups (a "Browse all" link, the composer). */
+  children?: ReactNode;
+}
+
+/** The start screen of an empty chat: a centered heading, an optional subtitle, and groups of cards in one column
+ *  under 640px and two from 640px. Cards are 44px or taller with a two-line clamp. */
+export function ChatStarter({ title, subtitle, groups = [], children, className, ref, ...rest }: ChatStarterProps) {
+  const baseId = useId();
+  return (
+    <div ref={ref} className={cn('mx-auto flex w-full max-w-2xl min-w-0 flex-col gap-5', className)} {...rest}>
+      <div className="text-center">
+        <h2 className="text-xl font-semibold text-th-hi [overflow-wrap:anywhere] sm:text-2xl">{title}</h2>
+        {subtitle != null ? <p className="mt-1 text-sm text-th-hi3">{subtitle}</p> : null}
+      </div>
+      {groups
+        .filter((g) => g.items.length > 0)
+        .map((g, gi) => (
+          <section key={`${gi}-${g.label}`} aria-labelledby={`${baseId}-${gi}`} className="min-w-0">
+            <h3 id={`${baseId}-${gi}`} className="mb-2 text-xs font-medium text-th-hi3">
+              {g.label}
+            </h3>
+            <ul className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
+              {g.items.map((it) => (
+                <li key={it.id} className="min-w-0">
+                  <button
+                    type="button"
+                    data-item={it.id}
+                    onClick={it.onSelect}
+                    className="flex h-full min-h-11 w-full min-w-0 items-start gap-2.5 rounded-xl border border-th-line bg-th-surface px-3 py-2.5 text-start transition-colors hover:border-th-line-strong hover:bg-th-elevated focus-visible:outline-2 focus-visible:outline-th-accent forced-colors:border-[ButtonText]"
+                  >
+                    {it.icon != null ? (
+                      <span aria-hidden="true" className="mt-0.5 shrink-0 text-th-hi3 [&>svg]:size-4">
+                        {it.icon}
+                      </span>
+                    ) : null}
+                    <span className="min-w-0 flex-1">
+                      <span className="line-clamp-2 text-sm font-medium text-th-hi [overflow-wrap:anywhere]">{it.title}</span>
+                      {it.description ? <span className="mt-0.5 line-clamp-2 text-xs text-th-hi3 [overflow-wrap:anywhere]">{it.description}</span> : null}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      {children}
     </div>
   );
 }

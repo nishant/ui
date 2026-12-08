@@ -525,6 +525,11 @@
       "waitFor": "[data-page]"
     },
     {
+      "name": "task-row",
+      "url": "http://localhost:5191/#/components/task-row",
+      "waitFor": "[data-page]"
+    },
+    {
       "name": "visually-hidden",
       "url": "http://localhost:5191/#/components/visually-hidden",
       "waitFor": "[data-page]"
@@ -1142,6 +1147,11 @@
     {
       "name": "chat",
       "url": "http://localhost:5191/#/components/chat",
+      "waitFor": "[data-page]"
+    },
+    {
+      "name": "chat-files",
+      "url": "http://localhost:5191/#/components/chat-files",
       "waitFor": "[data-page]"
     },
     {

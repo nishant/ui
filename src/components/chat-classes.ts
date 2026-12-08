@@ -63,3 +63,31 @@ export function questionAnswers(picked: readonly string[], other: string, otherV
   }
   return out;
 }
+
+/** The enter motion of a turn that arrives after the thread loaded (UserTurn and AssistantTurn `animate`): a
+ *  180 ms fade with a 6px rise, off under reduced motion. */
+export const CHAT_ENTER = 'animate-[nish-chat-enter_180ms_var(--nish-ease-out,ease-out)_both] motion-reduce:animate-none';
+
+/** When a TurnActions row shows. hover: on hover or focus of its turn with a fine pointer, always on touch (the
+ *  default). tap: the same on a fine pointer; on touch only while the turn root carries `data-show-actions`.
+ *  always: at every pointer. */
+export type TurnActionsReveal = 'hover' | 'tap' | 'always';
+
+/** The classes that show and hide a TurnActions row for its `reveal`. */
+export function turnActionsRevealClass(reveal: TurnActionsReveal): string {
+  if (reveal === 'always') return '';
+  const fine = 'transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover/turn:opacity-100 pointer-fine:focus-within:opacity-100';
+  return reveal === 'tap' ? `${fine} pointer-coarse:hidden pointer-coarse:group-data-[show-actions]/turn:flex` : fine;
+}
+
+/** The next row index for an arrow key in a ChatPickerMenu group (wraps; Home and End jump), or null for any
+ *  other key. */
+export function pickerMoveIndex(key: string, index: number, count: number): number | null {
+  if (count <= 0) return null;
+  if (key === 'ArrowDown' || key === 'ArrowRight') return (index + 1) % count;
+  if (key === 'ArrowUp' || key === 'ArrowLeft') return (index - 1 + count) % count;
+  if (key === 'Home') return 0;
+  if (key === 'End') return count - 1;
+  return null;
+}
+
