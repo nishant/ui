@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { DashEditControls, DashEditGrid, type DashCatalogItem, type DashLayout, type DashWidget } from '../../src/components/dash-edit';
 import { ListRow } from '../../src/components/data';
 import { Sparkline } from '../../src/components/display';
+import { Drawer } from '../../src/components/drawer';
 import { BellIcon, ChartIcon, InboxIcon, LayersIcon, RefreshIcon, SearchIcon, ShieldIcon } from '../lib/icons';
 import type { ComponentDoc } from './types';
 
@@ -80,10 +81,30 @@ const CATALOG: DashCatalogItem[] = [
   { id: 'revenue', title: 'Revenue', note: 'Needs a connected store' },
 ];
 
-function EditableDashboard({ catalog = CATALOG, startEditing = false }: { catalog?: DashCatalogItem[]; startEditing?: boolean }) {
+/** The same widgets with sizes the user can pick and a settings drawer on two of them. */
+function sizedWidgets(openSettings: (title: string) => void): DashWidget[] {
+  return WIDGETS.map((w) => {
+    if (w.id === 'orders') return { ...w, sizes: ['m', 'l', 'full'], onSettings: () => openSettings(w.title) };
+    if (w.id === 'uptime') return { ...w, sizes: ['s', 'm'] };
+    if (w.id === 'jobs') return { ...w, sizes: ['l', 'full'], onSettings: () => openSettings(w.title) };
+    return w;
+  });
+}
+
+function EditableDashboard({
+  catalog = CATALOG,
+  startEditing = false,
+  sized = false,
+}: {
+  catalog?: DashCatalogItem[];
+  startEditing?: boolean;
+  sized?: boolean;
+}) {
   const [layout, setLayout] = useState<DashLayout>({ order: [], hidden: ['searches'] });
   const [editing, setEditing] = useState(startEditing);
   const [addOpen, setAddOpen] = useState(false);
+  const [settingsFor, setSettingsFor] = useState<string | null>(null);
+  const widgets = sized ? sizedWidgets(setSettingsFor) : WIDGETS;
   return (
     <div className="flex w-full min-w-0 flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -91,7 +112,7 @@ function EditableDashboard({ catalog = CATALOG, startEditing = false }: { catalo
         <DashEditControls editing={editing} onEditingChange={setEditing} onAdd={() => setAddOpen(true)} />
       </div>
       <DashEditGrid
-        widgets={WIDGETS}
+        widgets={widgets}
         layout={layout}
         onLayoutChange={setLayout}
         editing={editing}
@@ -99,6 +120,16 @@ function EditableDashboard({ catalog = CATALOG, startEditing = false }: { catalo
         onAddOpenChange={setAddOpen}
         catalog={catalog}
       />
+      {sized ? (
+        <Drawer
+          open={settingsFor !== null}
+          onOpenChange={(open) => !open && setSettingsFor(null)}
+          title={settingsFor ? `${settingsFor} settings` : 'Settings'}
+          size="sm"
+        >
+          <p className="text-sm text-th-hi2">Your app draws the widget&rsquo;s settings here: a range, a filter, a data source.</p>
+        </Drawer>
+      ) : null}
     </div>
   );
 }
@@ -137,9 +168,16 @@ const [addOpen, setAddOpen] = useState(false);
     {
       id: 'editing',
       name: 'Edit mode',
-      note: 'The hint sits above the grid, every tile gets a dashed outline and three buttons, and the tile bodies are inert. The first tile cannot move earlier and the last cannot move later.',
+      note: 'The hint sits above the grid, every tile gets a dashed outline, a grip handle and three buttons, and the tile bodies are inert. The first tile cannot move earlier and the last cannot move later.',
       wide: true,
       render: () => <EditableDashboard startEditing />,
+    },
+    {
+      id: 'sizes',
+      name: 'Sizes and settings',
+      note: 'Orders, Uptime and Job queue list sizes, so edit mode adds a size button that cycles through them (768px and up; below that the grid is one column). Orders and Job queue also have onSettings, which adds a gear button that opens your own drawer. On a touch screen, drag a tile by its grip handle.',
+      wide: true,
+      render: () => <EditableDashboard sized startEditing />,
     },
     {
       id: 'all-shown',
@@ -150,18 +188,20 @@ const [addOpen, setAddOpen] = useState(false);
     },
   ],
   api: {
-    functions: ['resolveLayout', 'moveInLayout', 'dropInLayout', 'hideInLayout', 'showInLayout'],
-    interfaces: ['DashWidget', 'DashLayout', 'DashCatalogItem'],
+    functions: ['resolveLayout', 'moveInLayout', 'dropInLayout', 'hideInLayout', 'showInLayout', 'sizeInLayout', 'spanOf'],
+    interfaces: ['DashWidget', 'DashLayout', 'DashCatalogItem', 'DashSpanSource'],
   },
   usage: `import { DashEditControls, DashEditGrid, type DashLayout, type DashWidget } from '@nish/ui';
 
 const widgets: DashWidget[] = [
   { id: 'orders', title: 'Orders', span: 'm', openHref: '#/orders', render: () => <OrdersChart /> },
   { id: 'jobs', title: 'Job queue', span: 'l', render: () => <JobList /> },
+  // sizes adds a size button in edit mode; onSettings adds a gear that opens your settings.
+  { id: 'feed', title: 'Feed', span: 'm', sizes: ['m', 'l', 'full'], onSettings: () => openFeedSettings(), render: () => <Feed /> },
 ];
 
 function Overview() {
-  const [layout, setLayout] = useSavedLayout(); // { order: string[]; hidden: string[] }
+  const [layout, setLayout] = useSavedLayout(); // { order: string[]; hidden: string[]; sizes?: Record<string, TileSpan> }
   const [editing, setEditing] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   return (
@@ -180,12 +220,14 @@ function Overview() {
 }
 
 // On the server, repair a saved layout against today's widgets:
-const { visible, hidden } = resolveLayout(widgets.map((w) => w.id), saved);`,
+const { visible, hidden } = resolveLayout(widgets.map((w) => w.id), saved);
+const span = spanOf(widgets[0], saved); // the size a widget draws at`,
   guidelines: [
     'Save the layout as it comes from onLayoutChange; it holds only known ids, and resolveLayout repairs an old one (removed widgets drop out, new ones show at the end).',
     'Give every widget a stable id and a short title: the title names the move and hide buttons for screen readers.',
-    'Sizes come from each widget’s span and follow the screen; edit mode changes only the order and what is hidden.',
-    'Dragging works with a mouse; on touch screens the arrow buttons do the same job at 44px.',
+    'Sizes come from each widget’s span and follow the screen. List sizes on a widget to let the user pick one in edit mode; the pick is saved in layout.sizes and ignored if it is not in that widget’s sizes any more.',
+    'Give a widget onSettings when it has options (a range, a filter); the gear button only shows in edit mode, so open your own dialog or drawer from it.',
+    'Drag the whole tile with a mouse, or the grip handle on a touch screen; the arrow buttons do the same job for keyboards and screen readers, at 44px on touch.',
     'List widgets that are coming later in catalog with a note saying why they cannot be added yet.',
   ],
 };

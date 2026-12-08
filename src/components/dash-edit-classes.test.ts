@@ -4,9 +4,12 @@ import {
   dropInLayout,
   hideInLayout,
   moveInLayout,
+  nextSpan,
   resolveLayout,
   sameLayout,
   showInLayout,
+  sizeInLayout,
+  spanOf,
 } from './dash-edit-classes';
 
 const IDS = ['a', 'b', 'c', 'd'];
@@ -93,5 +96,71 @@ describe('internals', () => {
     const editing = dashEditCellClass('m', true, true);
     expect(editing).toContain('outline-dashed');
     expect(editing).toContain('opacity-40');
+  });
+});
+
+describe('sizes', () => {
+  const sized = { order: ['a', 'b', 'c', 'd'], hidden: [], sizes: { a: 'l' as const, gone: 'xl' as const } };
+
+  it('spanOf takes the chosen span only when the widget allows it', () => {
+    expect(spanOf({ id: 'a', span: 's', sizes: ['s', 'l'] }, sized)).toBe('l');
+    expect(spanOf({ id: 'a', span: 's', sizes: ['s', 'm'] }, sized)).toBe('s');
+    expect(spanOf({ id: 'a', span: 's' }, sized)).toBe('s');
+    expect(spanOf({ id: 'b', sizes: ['s', 'l'] }, sized)).toBe('m');
+    expect(spanOf({ id: 'b' }, undefined)).toBe('m');
+    expect(spanOf({ id: 'toString', sizes: ['s', 'l'] }, { order: [], hidden: [], sizes: {} })).toBe('m');
+  });
+
+  it('sizeInLayout sets a span, drops unknown ids and ignores unknown widgets or spans', () => {
+    expect(sizeInLayout(IDS, { order: [], hidden: [] }, 'b', 'xl')).toEqual({ order: IDS, hidden: [], sizes: { b: 'xl' } });
+    expect(sizeInLayout(IDS, sized, 'b', 's')).toEqual({ order: IDS, hidden: [], sizes: { a: 'l', b: 's' } });
+    expect(sizeInLayout(IDS, { order: [], hidden: [] }, 'x', 'l')).toEqual({ order: IDS, hidden: [] });
+    expect(sizeInLayout(IDS, { order: [], hidden: [] }, 'a', 'huge' as never)).toEqual({ order: IDS, hidden: [] });
+  });
+
+  it('move, drop, hide and show carry sizes, without unknown ids', () => {
+    const keep = { a: 'l' };
+    expect(moveInLayout(IDS, sized, 'b', -1).sizes).toEqual(keep);
+    expect(moveInLayout(IDS, sized, 'a', -1).sizes).toEqual(keep);
+    expect(dropInLayout(IDS, sized, 'd', 'a').sizes).toEqual(keep);
+    expect(dropInLayout(IDS, sized, 'a', 'a').sizes).toEqual(keep);
+    const hid = hideInLayout(IDS, sized, 'a');
+    expect(hid).toEqual({ order: ['b', 'c', 'd'], hidden: ['a'], sizes: keep });
+    expect(showInLayout(IDS, hid, 'a')).toEqual({ order: ['b', 'c', 'd', 'a'], hidden: [], sizes: keep });
+  });
+
+  it('a layout without sizes stays { order, hidden }', () => {
+    const plain = { order: ['a', 'b', 'c', 'd'], hidden: [] };
+    for (const out of [
+      moveInLayout(IDS, plain, 'b', 1),
+      dropInLayout(IDS, plain, 'd', 'a'),
+      hideInLayout(IDS, plain, 'a'),
+      showInLayout(IDS, { order: [], hidden: ['a'] }, 'a'),
+      moveInLayout(IDS, { ...plain, sizes: { gone: 'l' } }, 'b', 1),
+    ]) {
+      expect(Object.keys(out).sort()).toEqual(['hidden', 'order']);
+    }
+  });
+
+  it('sameLayout compares sizes, with a missing map equal to an empty one', () => {
+    const base = { order: ['a'], hidden: [] };
+    expect(sameLayout(base, { ...base, sizes: {} })).toBe(true);
+    expect(sameLayout({ ...base, sizes: { a: 'l' } }, { ...base, sizes: { a: 'l' } })).toBe(true);
+    expect(sameLayout({ ...base, sizes: { a: 'l' } }, { ...base, sizes: { a: 's' } })).toBe(false);
+    expect(sameLayout({ ...base, sizes: { a: 'l' } }, base)).toBe(false);
+    expect(sameLayout({ ...base, sizes: { a: 'l' } }, { ...base, sizes: { b: 'l' } })).toBe(false);
+  });
+
+  it('nextSpan cycles and wraps', () => {
+    expect(nextSpan(['s', 'm', 'l'], 's')).toBe('m');
+    expect(nextSpan(['s', 'm', 'l'], 'l')).toBe('s');
+    expect(nextSpan(['m', 'full'], 'xl')).toBe('m');
+  });
+
+  it('the drop target gets a solid accent outline', () => {
+    const cls = dashEditCellClass('m', true, false, true);
+    expect(cls).toContain('outline-solid');
+    expect(cls).not.toContain('outline-dashed');
+    expect(dashEditCellClass('m', false, false, true)).not.toContain('outline-solid');
   });
 });

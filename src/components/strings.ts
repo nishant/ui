@@ -438,6 +438,14 @@ export interface NishStrings {
   dashMoved: (title: string, position: number, total: number) => string;
   /** DashEditGrid: add-widget drawer text when nothing is hidden or waiting. */
   dashAllShown: string;
+  /** DashEditGrid: the size button on a tile; `size` is a name from dashSizeName. */
+  dashSize: (title: string, size: string) => string;
+  /** DashEditGrid: live-region message after a tile changes size. */
+  dashSizeChanged: (title: string, size: string) => string;
+  /** DashEditGrid: the name of a tile size (s, m, l, xl, full). */
+  dashSizeName: (span: 's' | 'm' | 'l' | 'xl' | 'full') => string;
+  /** DashEditGrid: the settings button on a tile. */
+  dashSettings: (title: string) => string;
   /** AppearanceFields: accent picker label. */
   appearanceAccent: string;
   /** AppearanceFields: accent picker hint. */
@@ -866,6 +874,10 @@ export const DASH_STRINGS = {
   dashHidden: 'Hidden',
   dashMoved: (title, position, total) => `${title} moved to position ${position} of ${total}`,
   dashAllShown: 'Every widget is on the dashboard.',
+  dashSize: (title, size) => `Change size of ${title}, now ${size}`,
+  dashSizeChanged: (title, size) => `${title} is now ${size}`,
+  dashSizeName: (span) => ({ s: 'Small', m: 'Medium', l: 'Large', xl: 'Extra large', full: 'Full width' })[span] ?? span,
+  dashSettings: (title) => `Settings for ${title}`,
 } satisfies Partial<NishStrings>;
 
 /** @internal Defaults for AppearanceFields. */

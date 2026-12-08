@@ -40,10 +40,13 @@ describe('WeekCalendar', () => {
     expect(screen.getByRole('group', { name: 'Week' }).getAttribute('data-days')).toBe('7');
   });
 
-  it('uses 88px hours on touch, so a 30-minute item is 44px', () => {
+  it('uses 88px hours on touch and draws every timed item at least 44px tall', () => {
     media(true);
     const { container } = render(<WeekCalendar label="Week" items={ITEMS} start="2026-12-07" timeZone={TZ} locale="en-US" now={NOW} mode="grid" />);
-    expect(btn(container, 'b').style.height).toBe(`${44 - 2}px`);
+    // A 10-minute item would be 42px at the 30-minute height; touch raises it to 44px.
+    expect(btn(container, 'b').style.height).toBe('44px');
+    expect(btn(container, 'a').style.top).toBe(`${9 * 88 + 1}px`);
+    expect(btn(container, 'a').style.height).toBe(`${88 - 2}px`);
   });
 
   it('splits an item crossing midnight over both days', () => {

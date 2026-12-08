@@ -4,6 +4,19 @@ Every release of `@nish/ui`, newest first. Versions follow semver. Before 1.0, a
 bump (0.x.0) could require apps to change code. From 1.0.0, a major means app code must change,
 a minor adds, and a patch fixes.
 
+## [3.15.0] - 2026-12-08
+
+### Added
+
+- `DashEditGrid` sizes: `DashWidget.sizes` lists the spans a widget may take, and `DashLayout.sizes` (optional, `Record<id, TileSpan>`) holds the one the user picked. With two or more sizes, edit mode shows a size button (768px and up; the grid is one column below that) that cycles to the next size in the list and wraps, labelled "Change size of {title}, now {size}" and announced as "{title} is now {size}". A saved size that is not in the widget's `sizes` is ignored. New helpers `spanOf(widget, layout)` (the span a widget draws at) and `sizeInLayout(ids, layout, id, span)`; `moveInLayout`, `dropInLayout`, `hideInLayout` and `showInLayout` keep `sizes` (dropping unknown ids, and leaving the key out when it is empty, so a layout without sizes stays `{ order, hidden }`). Type `DashSpanSource`.
+- `DashWidget.onSettings`: edit mode shows a Settings button ("Settings for {title}") that calls it, so an app can open its own settings for the widget.
+- `DashEditGrid` touch drag: in edit mode each tile has a grip handle first in its buttons (44px on touch, hidden from screen readers and the keyboard, which use the move buttons). Dragging it with a finger or pen outlines the tile under the finger as the drop target and drops before it on release, announced like a mouse drop. A mouse still drags the whole tile. While editing, a tile title keeps at least 5rem and the edit buttons wrap onto a second line when the tile is too narrow for all of them (a 360px phone with a coarse pointer).
+- New strings `dashSize`, `dashSizeChanged`, `dashSizeName` (Small, Medium, Large, Extra large, Full width) and `dashSettings`.
+
+### Fixed
+
+- `WeekCalendar`: on a coarse pointer every timed item, and every "+n more" block, is at least 44px tall. A 30-minute (or shorter) item was 42px (an 88px hour less its 2px gap). Fine pointers are unchanged.
+
 ## [3.14.0] - 2026-12-08
 
 ### Added
