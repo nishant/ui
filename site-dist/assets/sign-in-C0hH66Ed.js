@@ -1,0 +1,82 @@
+import{ht as e,k as t,o as n}from"./index-BDBKKOuM.js";import{ct as r,st as i}from"./docs-ppYxuxYQ.js";import{t as a}from"./jsx-BV7y9WFc.js";import{c as o}from"./primitives-classes-BZTpZjHM.js";import{n as s,o as c,r as l}from"./primitives-BfWf4RCV.js";import{a as u}from"./forms-BVEnfRDT.js";import{a as d,i as f,r as p,t as m}from"./menu-DyEhiATC.js";import{n as h}from"./display-Cs6cpN2Z.js";import{n as g}from"./theme-toggle-Cpalzx8N.js";import{t as _}from"./avatar-C_Qm1TUK.js";import{t as v}from"./code-D8xYegOX.js";var y=e(),b=n();function x({size:e=18,className:t,...n}){return(0,b.jsxs)(`svg`,{width:e,height:e,viewBox:`0 0 18 18`,"aria-hidden":`true`,focusable:`false`,className:t,...n,children:[(0,b.jsx)(`path`,{fill:`#4285F4`,d:`M17.64 9.2045c0-.6381-.0573-1.2518-.1636-1.8409H9v3.4814h4.8436c-.2086 1.125-.8427 2.0782-1.7959 2.7164v2.2581h2.9087c1.7018-1.5668 2.6836-3.874 2.6836-6.615z`}),(0,b.jsx)(`path`,{fill:`#34A853`,d:`M9 18c2.43 0 4.4673-.806 5.9564-2.1805l-2.9087-2.2581c-.8059.54-1.8368.859-3.0477.859-2.344 0-4.3282-1.5831-5.036-3.7104H.9574v2.3318C2.4382 15.9832 5.4818 18 9 18z`}),(0,b.jsx)(`path`,{fill:`#FBBC05`,d:`M3.964 10.71c-.18-.54-.2822-1.1168-.2822-1.71s.1022-1.17.2822-1.71V4.9582H.9573A8.9965 8.9965 0 0 0 0 9c0 1.4523.3477 2.8268.9573 4.0418L3.964 10.71z`}),(0,b.jsx)(`path`,{fill:`#EA4335`,d:`M9 3.5795c1.3214 0 2.5077.4541 3.4405 1.346l2.5813-2.5814C13.4632.8918 11.426 0 9 0 5.4818 0 2.4382 2.0168.9573 4.9582L3.964 7.29C4.6718 5.1627 6.6559 3.5795 9 3.5795z`})]})}var S={light:{"--nish-google-bg":`#FFFFFF`,"--nish-google-line":`#747775`,"--nish-google-text":`#1F1F1F`},dark:{"--nish-google-bg":`#131314`,"--nish-google-line":`#8E918F`,"--nish-google-text":`#E3E3E3`}},C=`inline-flex min-h-11 w-full items-center justify-center gap-3 rounded-lg border border-[var(--nish-google-line)] bg-[var(--nish-google-bg)] px-4 py-2.5 text-sm font-medium text-[var(--nish-google-text)] no-underline outline-none transition-colors duration-150 hover:no-underline hover:opacity-90 focus-visible:ring-2 focus-visible:ring-th-accent forced-colors:border-[ButtonText]`,w=`min-h-11 w-full sm:w-auto`,T=`/auth/google/start`;function E(e=T,t,n){let r=new URLSearchParams;t&&t.startsWith(`/`)&&!t.startsWith(`//`)&&r.set(`return`,t),n&&r.set(`prompt`,n);let i=r.toString();return i?`${e}${e.includes(`?`)?`&`:`?`}${i}`:e}function D({appName:e,me:n,returnTo:a,startPath:o=T,error:d,onPassword:f,className:p,ref:m}){let _=i(t),{scheme:v}=g(),D=n?.signIn.google??!0,O=!!f&&!!n?.signIn.password,[k,A]=(0,y.useState)(!1),[j,M]=(0,y.useState)(``),[N,P]=(0,y.useState)(!1),[F,I]=(0,y.useState)(null),L=O&&(k||!D),R=d&&d!==`sso`?_.authError(d):``;async function z(e){if(e.preventDefault(),f&&!N&&j!==``){P(!0),I(null);try{I(await f(j))}catch{I(_.authError(`google`))}finally{P(!1)}}}return(0,b.jsx)(l,{ref:m,title:_.signInTitle(e),padding:`md`,className:r(`w-full max-w-md`,p),children:(0,b.jsxs)(`div`,{className:`flex flex-col gap-4`,children:[(0,b.jsx)(`p`,{className:`text-sm text-th-hi2`,children:_.signInBody}),R?(0,b.jsx)(h,{tone:`loss`,live:!0,children:R}):null,D?(0,b.jsxs)(`a`,{href:E(o,a),className:C,style:S[v],children:[(0,b.jsx)(x,{}),(0,b.jsx)(`span`,{children:_.signInWithGoogle})]}):null,O&&!L?(0,b.jsx)(s,{variant:`link`,className:r(`self-start`,w,`w-auto`),onClick:()=>A(!0),children:_.usePassword}):null,L?(0,b.jsxs)(`form`,{onSubmit:z,className:`flex flex-col gap-3`,noValidate:!0,children:[(0,b.jsx)(u,{label:_.password,error:F??void 0,children:(0,b.jsx)(c,{type:`password`,name:`password`,autoComplete:`current-password`,value:j,onChange:e=>M(e.target.value),disabled:N})}),(0,b.jsx)(s,{type:`submit`,variant:`primary`,loading:N,className:w,children:N?_.signingIn:_.signIn})]}):null]})})}function O({appName:e,me:n,onSignOut:a,onRequestAccess:c,startPath:u=T,className:d,ref:f}){let p=i(t),m=n.reason===`disabled`,[g,_]=(0,y.useState)(`idle`),[v,x]=(0,y.useState)(null);async function S(){if(c&&g===`idle`){_(`sending`),x(null);try{let e=await c();x(e),_(e===null?`sent`:`idle`)}catch{x(p.authError(`google`)),_(`idle`)}}}return(0,b.jsx)(l,{ref:f,title:p.noAccessTitle,padding:`md`,className:r(`w-full max-w-md`,d),children:(0,b.jsxs)(`div`,{className:`flex flex-col gap-4`,children:[(0,b.jsx)(`p`,{className:`text-sm text-th-hi2`,children:m?p.disabledBody:p.noAccessBody(n.user?.email??``,e)}),v?(0,b.jsx)(h,{tone:`loss`,live:!0,children:v}):null,(0,b.jsxs)(`div`,{className:`flex flex-col gap-2 sm:flex-row sm:flex-wrap`,children:[c&&!m?g===`sent`?(0,b.jsx)(`p`,{role:`status`,className:`text-sm text-th-hi`,children:p.requestSent}):(0,b.jsx)(s,{variant:`primary`,loading:g===`sending`,className:w,onClick:()=>void S(),children:p.requestAccess}):null,(0,b.jsx)(`a`,{href:E(u,void 0,`select_account`),className:o({variant:`secondary`,className:r(`justify-center`,w)}),children:p.switchAccount}),(0,b.jsx)(s,{variant:`ghost`,className:w,onClick:a,children:p.signOut})]})]})})}function k({me:e,onSignOut:n,startPath:a=T,className:o}){let s=i(t),c=e.user;if(!c)return null;let l=c.name??c.email;return(0,b.jsxs)(m,{align:`end`,sheetBelow:`sm`,sheetTitle:s.accountMenu,className:`min-w-56`,trigger:(0,b.jsx)(`button`,{type:`button`,"aria-label":s.accountMenu,className:r(`inline-flex size-11 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-th-accent`,o),children:(0,b.jsx)(_,{src:c.picture,name:l,alt:``,className:`size-11`})}),children:[(0,b.jsx)(f,{className:`truncate text-xs font-normal normal-case tracking-normal text-th-hi3`,children:c.email}),c.roles.length>0?(0,b.jsx)(f,{className:`pt-0 text-xs font-normal normal-case tracking-normal text-th-hi2`,children:s.rolesLabel(c.roles.join(`, `))}):null,(0,b.jsx)(d,{}),(0,b.jsx)(p,{onSelect:()=>window.location.assign(E(a,void 0,`select_account`)),children:s.switchAccount}),(0,b.jsx)(p,{onSelect:n,children:s.signOut})]})}var A={uid:`u-demo`,iat:0,exp:0,email:`ada@example.com`,name:`Ada Lovelace`,picture:null,roles:[`family`,`guest`],grants:[`notes:view`],owner:!1,via:`google`},j={authed:!1,access:!1,mode:`both`,signIn:{google:!0,password:!0},hint:!1,user:null},M={...j,mode:`google`,signIn:{google:!0,password:!1}},N={...j,authed:!0,signIn:{google:!0,password:!1},user:A,reason:`no_access`},P={...N,reason:`disabled`},F={...N,access:!0,reason:void 0},I=e=>new Promise(t=>setTimeout(t,e)),L=async e=>(await I(500),e===`demo`?null:`That password is not right.`),R=async()=>(await I(500),null);function z(){let e=(0,y.useRef)(null);return(0,y.useEffect)(()=>{e.current?.querySelector(`button`)?.click()},[]),(0,b.jsx)(`div`,{ref:e,className:`w-full`,children:(0,b.jsx)(O,{appName:`Notes`,me:N,onSignOut:()=>{},onRequestAccess:R})})}var B=`// server.ts
+import { Hono } from 'hono';
+import { createGoogleAuth } from '@nish/ui/server';
+import { crossSiteGuard, mountGoogleAuth, requireGrant } from '@nish/ui/server/hono';
+
+const auth = createGoogleAuth({
+  app: 'notes',
+  appName: 'Notes',
+  accessGrant: 'notes:view',
+  sessionSecret: () => process.env.SESSION_SECRET!,
+  onEvent: (e) => console.log(e.type), // never log e.sub or e.sid in a public app
+});
+
+const app = new Hono();
+app.use('/api/*', crossSiteGuard());
+mountGoogleAuth(app, auth, { secure: (c) => c.req.header('cf-ray') !== undefined });
+
+app.use('/api/notes/*', requireGrant(auth, 'notes:view'));
+app.post('/api/notes', requireGrant(auth, 'notes:edit'), (c) => c.json({ ok: true }));`,V=`// App.tsx
+import { useState } from 'react';
+import { NoAccessCard, SignInCard, UserMenu, authErrorFromUrl, useIdentity } from '@nish/ui';
+
+export function Gate({ children }: { children: React.ReactNode }) {
+  const { me, loading, signOut } = useIdentity();
+  const [error] = useState(authErrorFromUrl);
+  if (loading) return null;
+  if (!me?.authed) return <SignInCard appName="Notes" me={me} error={error} returnTo="/" />;
+  if (!me.access) return <NoAccessCard appName="Notes" me={me} onSignOut={signOut} onRequestAccess={askForAccess} />;
+  return <><UserMenu me={me} onSignOut={signOut} />{children}</>;
+}`,H=`// C:\\Apps\\.auth\\roles.json (path from NISH_ROLES_FILE), version 1
+{
+  "version": 1,
+  "roles": {
+    "family": ["notes:view", "notes:edit"],
+    "friend": ["notes:view"],
+    "guest": []
+  },
+  "users": {
+    "someone@example.com": { "roles": ["family"], "grants": ["photos:album:summer"] },
+    "other@example.com": { "roles": ["friend"], "disabled": true, "note": "Left the group" }
+  }
+}
+
+// role -> grants. "owner" is built in and holds "*". "guest" applies to every verified Google account.
+// A grant is app:action or app:thing:id. "notes:*" matches every grant that starts with "notes:".
+// sessionVersion: bump it to sign one person out of every app.`,U=`| App   | Access grant (accessGrant) | Other grants checked | Public without sign-in |
+| ----- | -------------------------- | -------------------- | ---------------------- |
+| notes | notes:view                 | notes:edit on writes | /health                |
+| photos | photos:view               | photos:album:<id>    | /api/public            |
+
+The owner holds "*" and passes every check. List an app's grants here before you write requireGrant calls,
+and keep the access grant the same in the app and in roles.json.`,W=`// Everything else the server kit exports, for apps that need a piece of it.
+// Roles file
+parseRolesFile(text)          // validates the text; { ok: true, value } or { ok: false, error }
+resolveGrants(file, email, ownerEmail)  // roles and grants of one email; the owner ignores the file
+hasGrant(grants, required)    // '*', an exact match, or 'app:*' as a prefix
+createRolesStore({ file, ownerEmail })  // reloads the file when it changes, keeps the last good copy
+GRANT_RE, MAX_ROLES_BYTES     // the grant pattern and the 256 KB size limit
+
+// Identity cookie
+createIdentityToken(secret, claims, now?, days?, nonce?)
+verifyIdentityToken(secret, token, now?)   // the claims, or null for anything wrong
+uidOf(key, sub)               // a stable id that does not reveal the Google subject
+IDENTITY_DAYS, MAX_IDENTITY_TOKEN_BYTES    // 30 days, 1500 bytes
+
+// Shared configuration (auth.env)
+loadAuthConfig(env?)          // the file, with environment variables on top, checked
+parseAuthEnv(text), readAuthFile(path), authFilePath(env?), authConfigFromEnv(env?), checkAuthConfig(config)
+DEFAULT_AUTH_FILE             // C:\\Apps\\.auth\\auth.env
+
+// Google flow and the Hono adapter
+isDirectLocal(req), safeReturnPath(raw)    // dev sign-in check, same-site return path
+GOOGLE_AUTHORIZE, GOOGLE_TOKEN, GOOGLE_JWKS, GOOGLE_ISSUERS, GATE_ACCESS_REQUESTS
+authRequestOf(c, secure), sendAuth(c, response)  // for a route that calls auth.start or auth.me by hand
+requireIdentity(auth)         // 401 when signed out, no grant check`,G={id:`sign-in`,name:`Sign in`,exports:[`SignInCard`,`NoAccessCard`,`UserMenu`,`GoogleMark`,`useIdentity`,`authErrorFromUrl`],summary:`Sign in with Google, the no-access screen and the account menu, for apps on the nish-ui/server Google sign-in kit.`,importLine:`import { SignInCard, NoAccessCard, UserMenu, useIdentity, authErrorFromUrl } from '@nish/ui';`,controls:[{key:`view`,label:`Screen`,type:`select`,options:[`signed out`,`google error`,`google only`,`no access`,`request sent`,`disabled`,`user menu`]}],initial:{view:`signed out`},render:e=>{switch(e.view){case`google error`:return(0,b.jsx)(D,{appName:`Notes`,me:j,error:`google`,onPassword:L},`err`);case`google only`:return(0,b.jsx)(D,{appName:`Notes`,me:M},`g`);case`no access`:return(0,b.jsx)(O,{appName:`Notes`,me:N,onSignOut:()=>{},onRequestAccess:R},`na`);case`request sent`:return(0,b.jsx)(z,{},`sent`);case`disabled`:return(0,b.jsx)(O,{appName:`Notes`,me:P,onSignOut:()=>{},onRequestAccess:R},`dis`);case`user menu`:return(0,b.jsx)(k,{me:F,onSignOut:()=>{}},`menu`);default:return(0,b.jsx)(D,{appName:`Notes`,me:j,onPassword:L},`out`)}},code:e=>{switch(e.view){case`google error`:return a(`SignInCard`,{appName:`Notes`,me:`{me}`,error:`google`});case`google only`:return a(`SignInCard`,{appName:`Notes`,me:`{me}`});case`no access`:case`request sent`:case`disabled`:return a(`NoAccessCard`,{appName:`Notes`,me:`{me}`,onSignOut:`{signOut}`,onRequestAccess:`{askForAccess}`});case`user menu`:return a(`UserMenu`,{me:`{me}`,onSignOut:`{signOut}`});default:return a(`SignInCard`,{appName:`Notes`,me:`{me}`,onPassword:`{checkPassword}`})}},stories:[{id:`signed-out`,name:`Signed out, both options`,note:`The Google button is a plain link, so it works before the page hydrates. "Use the password instead" reveals the form; the fake check accepts "demo".`,render:()=>(0,b.jsx)(D,{appName:`Notes`,me:j,onPassword:L})},{id:`google-error`,name:`Signed out, with the google error`,note:`The code comes from authErrorFromUrl(). The sso code shows nothing: it only means the silent try found no session.`,render:()=>(0,b.jsx)(D,{appName:`Notes`,me:j,error:`google`,onPassword:L})},{id:`google-only`,name:`Google only`,note:`No onPassword, or a server in google mode: the password form is not rendered.`,render:()=>(0,b.jsx)(D,{appName:`Notes`,me:M})},{id:`no-access`,name:`No access`,note:`Signed in with an account that does not hold the access grant. "Ask Nish for access" runs a fake 500 ms request.`,render:()=>(0,b.jsx)(O,{appName:`Notes`,me:N,onSignOut:()=>{},onRequestAccess:R})},{id:`request-sent`,name:`Request sent`,render:()=>(0,b.jsx)(z,{})},{id:`disabled`,name:`Disabled account`,note:`me.reason is "disabled": a different text and no request button.`,render:()=>(0,b.jsx)(O,{appName:`Notes`,me:P,onSignOut:()=>{},onRequestAccess:R})},{id:`user-menu`,name:`User menu`,note:`A 44px avatar button. It opens the email, the roles, "Use another account" and "Sign out"; on a phone it opens as a bottom sheet.`,render:()=>(0,b.jsx)(`div`,{className:`flex w-full justify-end`,children:(0,b.jsx)(k,{me:F,onSignOut:()=>{}})})},{id:`google-mark`,name:`GoogleMark`,note:`The four-color G in Google's fixed brand colors. It is decorative: always put the words beside it.`,render:()=>(0,b.jsxs)(`div`,{className:`flex items-end gap-4`,children:[(0,b.jsx)(x,{size:18}),(0,b.jsx)(x,{size:32}),(0,b.jsx)(x,{size:48})]})},{id:`client`,name:`In the app`,wide:!0,render:()=>(0,b.jsx)(v,{code:V,title:`App.tsx`})},{id:`server`,name:`Server: createGoogleAuth and mountGoogleAuth`,note:`The shared Google client, the owner and the roles file are read from C:\\Apps\\.auth\\auth.env (NISH_AUTH_FILE changes the path). The app only brings its own name, its access grant and a session secret.`,wide:!0,render:()=>(0,b.jsx)(v,{code:B,title:`server.ts`})},{id:`reference`,name:`Server kit reference`,wide:!0,render:()=>(0,b.jsx)(v,{code:W,title:`nish-ui/server`})},{id:`roles`,name:`Roles file`,wide:!0,render:()=>(0,b.jsx)(v,{code:H,title:`roles.json`})},{id:`grants`,name:`Grant table template`,note:`Fill one in for every app before it adopts the kit.`,wide:!0,render:()=>(0,b.jsx)(v,{code:U,title:`Grants per app`})}],usage:`import { SignInCard, NoAccessCard, UserMenu, authErrorFromUrl, useIdentity } from '@nish/ui';
+
+const { me, loading, signOut } = useIdentity();   // GET /api/me; one silent try per tab and session
+const [error] = useState(authErrorFromUrl);        // reads and removes ?auth_error=
+
+if (!me?.authed) return <SignInCard appName="Notes" me={me} error={error} />;
+if (!me.access) return <NoAccessCard appName="Notes" me={me} onSignOut={signOut} />;
+return <UserMenu me={me} onSignOut={signOut} />;`,guidelines:[`Use the kit's own screens instead of a local login page: the Google button follows Google's branding rules (white or near-black, a fixed outline, the four-color G) and must not be restyled with theme colors.`,`The Google button is a link to the start route, not a form, so it works without JavaScript. Pass returnTo (a same-site path) to come back to the page that asked.`,`useIdentity tries a silent Google sign-in once per tab and session when the server has a hint cookie. Pass silent: false to turn that off. Storage that throws just skips the try.`,`me never carries the Google subject or the session id: the server removes them before they reach the browser.`,`Leave onPassword out once an app is on Google only; the password form shows only when the server also allows it (me.signIn.password).`,`Strings come from the provider (signInTitle, signInBody, noAccessBody, authError and the rest), so an app can translate them.`]};export{G as signIn};
