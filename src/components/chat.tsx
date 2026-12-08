@@ -913,8 +913,8 @@ export function ChatComposer({
           )}
         />
         <div className={cn('flex min-w-0 items-center gap-1', compact ? 'flex-nowrap px-1.5 pb-1.5' : 'flex-wrap px-2 pb-2')}>
-          {tools != null ? <div className={cn('flex min-w-0 items-center gap-1', compact ? 'shrink-0' : 'flex-wrap')}>{tools}</div> : null}
-          <div className={cn('ms-auto flex min-w-0 items-center gap-1', compact && 'shrink justify-end')}>
+          {tools != null ? <div className={cn('flex min-w-0 items-center gap-1', compact ? 'shrink' : 'flex-wrap')}>{tools}</div> : null}
+          <div className={cn('ms-auto flex min-w-0 items-center gap-1', compact && 'shrink-0 justify-end')}>
             {trailing}
             {busy ? (
               <IconButton label={strings.chatStop} variant="subtle" onClick={onStop} disabled={!onStop || disabled} className="rounded-full">
@@ -1142,6 +1142,15 @@ export function ChatVoiceButton({
   useEffect(() => {
     if (!listening) latched.current = false;
   }, [listening]);
+
+  // Turning the button off (the composer started sending) ends a session in progress.
+  useEffect(() => {
+    if (disabled && listening) {
+      latched.current = false;
+      pressedAt.current = null;
+      stop();
+    }
+  }, [disabled, listening, stop]);
 
   const begin = () => {
     const next = session + 1;

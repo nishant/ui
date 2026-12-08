@@ -579,6 +579,10 @@ describe('chat polish: composer, turns and motion', () => {
     const rounded = box().parentElement!;
     expect(rounded.className).toContain('rounded-2xl');
     expect(rounded.textContent).toContain('Attach');
+    // At 360px the tools shrink (a picker pill truncates) and Send never does.
+    const tools = screen.getByRole('button', { name: 'Attach' }).parentElement!;
+    expect(tools.className).not.toContain('shrink-0');
+    expect(screen.getByRole('button', { name: 'Send' }).parentElement!.className).toContain('shrink-0');
   });
 
   it('animate adds the enter class only when set', () => {
@@ -787,6 +791,32 @@ describe('ChatVoiceButton', () => {
     fireEvent.click(mic, { detail: 0 });
     expect(mic.getAttribute('aria-pressed')).toBe('true');
     fireEvent.click(mic, { detail: 0 });
+    expect(mic.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('stops listening when it is turned off mid-session', () => {
+    const stop = vi.fn();
+    class FakeRec {
+      lang = '';
+      interimResults = false;
+      continuous = false;
+      onresult = null;
+      onerror = null;
+      onend: (() => void) | null = null;
+      start = vi.fn();
+      stop = vi.fn(() => {
+        stop();
+        this.onend?.();
+      });
+      abort = vi.fn();
+    }
+    (window as unknown as Record<string, unknown>).SpeechRecognition = FakeRec;
+    const { rerender } = render(<ChatVoiceButton onText={() => undefined} />);
+    const mic = screen.getByRole('button', { name: 'Dictate' });
+    fireEvent.click(mic, { detail: 0 });
+    expect(mic.getAttribute('aria-pressed')).toBe('true');
+    rerender(<ChatVoiceButton onText={() => undefined} disabled />);
+    expect(stop).toHaveBeenCalledTimes(1);
     expect(mic.getAttribute('aria-pressed')).toBe('false');
   });
 });

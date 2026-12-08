@@ -23,6 +23,22 @@ describe('FileViewer', () => {
     expect(container.querySelector('pre')!.textContent).toBe('{"a":');
   });
 
+  it('guesses JSON only when the name does not name the data type', () => {
+    const { container } = render(<FileViewer name="rows.csv" text="1,2,3" />);
+    expect(container.querySelector('[data-token]')).toBeNull();
+    expect(container.querySelector('pre')!.textContent).toBe('1,2,3');
+    const { container: c2 } = render(<FileViewer name="result" kind="data" text='{"a":1}' />);
+    expect(c2.querySelector('[data-token="attr"]')!.textContent).toBe('"a"');
+  });
+
+  it('opens a new file rendered even after Source was picked for the last one', () => {
+    const { container, rerender } = render(<FileViewer name="a.md" text="# A" />);
+    fireEvent.click(screen.getByRole('radio', { name: 'Source' }));
+    expect(container.querySelector('h1')).toBeNull();
+    rerender(<FileViewer name="b.md" text="# B" />);
+    expect(container.querySelector('h1')!.textContent).toBe('B');
+  });
+
   it('highlights code by extension, or by the lang prop', () => {
     const { container } = render(<FileViewer name="a.py" text="def f(): pass" />);
     expect(container.querySelector('[data-token="keyword"]')!.textContent).toBe('def');

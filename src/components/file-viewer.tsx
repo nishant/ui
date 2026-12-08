@@ -53,8 +53,12 @@ export interface FileViewerProps extends Omit<ComponentPropsWithoutRef<'div'>, '
 export function FileViewer({ name, kind: kindProp, lang, text, src, downloadHref, size, loading = false, error, actions, className, ref, ...rest }: FileViewerProps) {
   const strings = useStrings(CHAT_STRINGS);
   const kind = kindProp ?? fileKindOf(name);
-  const [mode, setMode] = useState<'rendered' | 'source'>('rendered');
-  const hl = lang || fileLangOf(name) || (kind === 'data' ? 'json' : '');
+  // The Rendered / Source choice belongs to one file: a new name opens rendered again.
+  const [modeFor, setModeFor] = useState<{ name: string; mode: 'rendered' | 'source' }>({ name, mode: 'rendered' });
+  const mode = modeFor.name === name ? modeFor.mode : 'rendered';
+  const setMode = (m: 'rendered' | 'source') => setModeFor({ name, mode: m });
+  // JSON is the guess only when the name does not say what the data is (a CSV or TOML file stays plain).
+  const hl = lang || fileLangOf(name) || (kind === 'data' && fileKindOf(name) !== 'data' ? 'json' : '');
   const full = text ?? '';
   const cut = full.length > FILE_VIEWER_MAX;
   const shown = cut ? full.slice(0, FILE_VIEWER_MAX) : full;
