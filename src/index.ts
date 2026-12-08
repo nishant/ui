@@ -215,13 +215,14 @@ export { Tile, DashGrid, KpiStrip, Delta } from './components/dashboard';
 export { tileClass, dashGridClass } from './components/dashboard-classes';
 export type { TileProps, DashGridProps, KpiStripProps, KpiItem, DeltaProps, TileSpan } from './components/dashboard';
 export { DashEditGrid, DashEditControls } from './components/dash-edit';
-export { resolveLayout, moveInLayout, dropInLayout, hideInLayout, showInLayout } from './components/dash-edit-classes';
+export { resolveLayout, moveInLayout, dropInLayout, hideInLayout, showInLayout, sizeInLayout, spanOf } from './components/dash-edit-classes';
 export type {
   DashEditGridProps,
   DashEditControlsProps,
   DashWidget,
   DashLayout,
   DashCatalogItem,
+  DashSpanSource,
 } from './components/dash-edit';
 export { AppearanceFields } from './components/appearance';
 export { ApprovalSheet, PasskeyPrompt } from './components/approval';

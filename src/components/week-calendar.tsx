@@ -77,8 +77,8 @@ const ALL_DAY_ROWS = 2;
 
 /** One to seven days as an hour grid: a sticky day header, an all-day row (two rows, then +n), timed items placed
  *  by wall-clock time with overlapping ones side by side in up to three columns (past that the last column is a
- *  "+n more" list), and a now line on today. An hour is 48px with a mouse and 88px on touch, so a 30-minute item
- *  is 44px there; shorter items draw at the 30-minute height. A DST day still shows 24 rows. Arrow keys move
+ *  "+n more" list), and a now line on today. An hour is 48px with a mouse and 88px on touch; shorter items draw at
+ *  the 30-minute height, and on touch every timed item is at least 44px tall. A DST day still shows 24 rows. Arrow keys move
  *  between items in time order and Enter opens one. Below 768px (mode 'auto') it renders an AgendaList instead. */
 export function WeekCalendar({
   items,
@@ -327,7 +327,8 @@ export function WeekCalendar({
                 ))}
                 {c.placed.map((p) => {
                   const e = p.entry;
-                  const h = ((p.bottom - p.top) / 60) * hourH - 2;
+                  // A touch target is never under 44px, even for a 30-minute (or shorter) item.
+                  const h = Math.max(((p.bottom - p.top) / 60) * hourH - 2, coarse ? 44 : 0);
                   const two = h >= 40;
                   return (
                     <button
@@ -371,7 +372,7 @@ export function WeekCalendar({
                       className="absolute"
                       style={{
                         top: (m.top / 60) * hourH + 1,
-                        minHeight: ((m.bottom - m.top) / 60) * hourH - 2,
+                        minHeight: Math.max(((m.bottom - m.top) / 60) * hourH - 2, coarse ? 44 : 0),
                         insetInlineStart: `calc(${(m.col / m.cols) * 100}% + 1px)`,
                         width: `calc(${100 / m.cols}% - 2px)`,
                       }}
@@ -384,7 +385,7 @@ export function WeekCalendar({
                           'flex h-full min-h-6 w-full items-start justify-center rounded-md bg-th-elevated px-0.5 py-0.5 text-xs font-medium text-th-hi2 pointer-coarse:min-h-11',
                           itemButtonClass,
                         )}
-                        style={{ minHeight: ((m.bottom - m.top) / 60) * hourH - 2 }}
+                        style={{ minHeight: Math.max(((m.bottom - m.top) / 60) * hourH - 2, coarse ? 44 : 0) }}
                       >
                         {t.calendarMore(m.entries.length)}
                       </button>
