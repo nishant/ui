@@ -142,6 +142,28 @@ export const cases: Record<string, Case> = {
     />
   ),
   SandboxFrame: () => <ui.SandboxFrame src="/frame" title="Frame" />,
+  HeatGrid: () => <ui.HeatGrid rows={['a', 'b']} cols={['1', '2']} values={[[1, null], [0, 2]]} label="Heat" />,
+  RankedBars: () => <ui.RankedBars items={[{ id: 'a', label: 'A', value: 2 }, { id: 'b', label: 'B', value: 1 }]} label="Ranked" />,
+  WeekCalendar: () => (
+    <ui.WeekCalendar
+      items={[{ id: 'a', title: 'A', start: Date.UTC(2026, 11, 8, 15), end: Date.UTC(2026, 11, 8, 16) }]}
+      start="2026-12-07"
+      timeZone="UTC"
+      mode="grid"
+      now={Date.UTC(2026, 11, 8, 12)}
+      label="Week"
+    />
+  ),
+  AgendaList: () => (
+    <ui.AgendaList
+      items={[{ id: 'a', title: 'A', start: Date.UTC(2026, 11, 8, 15), end: Date.UTC(2026, 11, 8, 16) }]}
+      from="2026-12-07"
+      to="2026-12-13"
+      timeZone="UTC"
+      label="Agenda"
+    />
+  ),
+  MonthCalendar: () => <ui.MonthCalendar month="2026-12" items={[]} timeZone="UTC" weekStartsOn={1} label="Month" />,
   BellIcon: () => <ui.BellIcon />,
   BottomNav: () => <ui.BottomNav items={nav} />,
   Breadcrumbs: () => (

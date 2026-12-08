@@ -156,6 +156,32 @@ export interface NishStrings {
   chartTruncated: (shown: number, total: number) => string;
   /** StackedBarChart: the total column of the hidden table and the total in the readout. */
   chartTotal: string;
+  /** WeekCalendar, AgendaList: an all-day item's time, and the all-day row's name. */
+  calendarAllDay: string;
+  /** AgendaList, MonthCalendar: the day header for today, and the Today button. */
+  calendarToday: string;
+  /** AgendaList: the day header for tomorrow. */
+  calendarTomorrow: string;
+  /** AgendaList: a day with nothing on it, and the default empty text. */
+  calendarNothing: string;
+  /** WeekCalendar, MonthCalendar: the button for items that do not fit. */
+  calendarMore: (n: number) => string;
+  /** WeekCalendar, AgendaList: which day of a multi-day item this is. */
+  calendarDayOf: (i: number, n: number) => string;
+  /** AgendaList, WeekCalendar: the current-time marker's name. */
+  calendarNow: (time: string) => string;
+  /** MonthCalendar: a day's name with its item count. */
+  calendarDayItems: (date: string, n: number) => string;
+  /** WeekCalendar, AgendaList, MonthCalendar: screen-reader note on a tentative item. */
+  calendarTentative: string;
+  /** WeekCalendar, AgendaList, MonthCalendar: screen-reader note on a declined item. */
+  calendarDeclined: string;
+  /** WeekCalendar: folds the opened all-day row or "+n more" list. */
+  calendarShowLess: string;
+  /** HeatGrid: the touch button that selects the previous cell. */
+  heatPrevious: string;
+  /** HeatGrid: the touch button that selects the next cell. */
+  heatNext: string;
   /** FilterBar, FilterSheet: title. */
   filters: string;
   /** FilterBar: clear all filters. */
@@ -598,6 +624,23 @@ export const DISPLAY_STRINGS = {
   chartTotal: 'Total',
 } satisfies Partial<NishStrings>;
 
+/** @internal Defaults for WeekCalendar, AgendaList, MonthCalendar, HeatGrid. */
+export const CALENDAR_VIEW_STRINGS = {
+  calendarAllDay: 'All day',
+  calendarToday: 'Today',
+  calendarTomorrow: 'Tomorrow',
+  calendarNothing: 'Nothing',
+  calendarMore: (n) => `+${n} more`,
+  calendarDayOf: (i, n) => `Day ${i} of ${n}`,
+  calendarNow: (time) => `Now, ${time}`,
+  calendarDayItems: (date, n) => (n === 0 ? date : n === 1 ? `${date}, 1 item` : `${date}, ${n} items`),
+  calendarTentative: 'Tentative',
+  calendarDeclined: 'Declined',
+  calendarShowLess: 'Show less',
+  heatPrevious: 'Previous cell',
+  heatNext: 'Next cell',
+} satisfies Partial<NishStrings>;
+
 /** @internal Defaults for Field, SearchInput, Chip, Combobox, MultiSelect, TagInput, FilterBar, CommandPalette. */
 export const FIELD_STRINGS = {
   optional: 'Optional',
@@ -934,6 +977,7 @@ export const DEFAULT_STRINGS: NishStrings = /* @__PURE__ */ Object.assign(
   THEME_STRINGS,
   ERROR_STRINGS,
   DISPLAY_STRINGS,
+  CALENDAR_VIEW_STRINGS,
   FIELD_STRINGS,
   FILTER_STRINGS,
   PICKER_STRINGS,
@@ -971,6 +1015,7 @@ type AllGroups =
   & typeof THEME_STRINGS
   & typeof ERROR_STRINGS
   & typeof DISPLAY_STRINGS
+  & typeof CALENDAR_VIEW_STRINGS
   & typeof FIELD_STRINGS
   & typeof FILTER_STRINGS
   & typeof PICKER_STRINGS

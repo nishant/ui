@@ -102,6 +102,11 @@ import { skeletonPresets } from './skeleton-presets';
 import { lineChart } from './line-chart';
 import { barChart } from './bar-chart';
 import { stackedBarChart } from './stacked-bar-chart';
+import { heatGrid } from './heat-grid';
+import { rankedBars } from './ranked-bars';
+import { weekCalendar } from './week-calendar';
+import { agendaList } from './agenda-list';
+import { monthCalendar } from './month-calendar';
 import { sandboxFrame } from './sandbox-frame';
 import { rangeBar } from './range-bar';
 import { flowSteps } from './flow-steps';
@@ -252,6 +257,11 @@ export const COMPONENT_DOCS: ComponentDoc[] = [
   lineChart,
   barChart,
   stackedBarChart,
+  heatGrid,
+  rankedBars,
+  weekCalendar,
+  agendaList,
+  monthCalendar,
   sandboxFrame,
   rangeBar,
   flowSteps,

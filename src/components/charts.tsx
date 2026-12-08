@@ -18,9 +18,11 @@ import { isRtl } from './client';
 import { niceTicks, STACKED_BAR_MAX_SERIES } from './charts-classes';
 import { chartNumber, decimateMinMax, mergeRefs } from './data-classes';
 import { Skeleton } from './feedback';
-import { useMediaQuery } from './hooks';
+import { useMediaQuery, useNarrow } from './hooks';
+import { ChevronLeftIcon, ChevronRightIcon } from './icons';
+import { IconButton } from './primitives';
 import { useNishContext, useStrings } from './provider';
-import { DISPLAY_STRINGS } from './strings';
+import { CALENDAR_VIEW_STRINGS, DISPLAY_STRINGS } from './strings';
 
 /** A series color: one of the eight categorical chart colors, or a status/accent color. */
 export type ChartTone = 'chart-1' | 'chart-2' | 'chart-3' | 'chart-4' | 'chart-5' | 'chart-6' | 'chart-7' | 'chart-8' | 'ok' | 'loss' | 'accent';
@@ -922,6 +924,387 @@ export function RangeBar({ min, max, low, high, current, label, locale, classNam
           style={{ insetInlineStart: `${pos(current)}%` }}
         />
       )}
+    </div>
+  );
+}
+
+const HEAT_MIX = [8, 28, 46, 64, 82, 100];
+
+/** The fill of a HeatGrid step (0 is "zero", 1 to 5 low to high) in one hue. */
+function heatFill(color: string, step: number): string {
+  return step >= 5 ? color : `color-mix(in srgb, ${color} ${HEAT_MIX[step]}%, var(--nish-surface))`;
+}
+
+const HEAT_NONE = 'repeating-linear-gradient(135deg, var(--nish-line) 0 2px, transparent 2px 6px)';
+
+export interface HeatGridProps extends Omit<ComponentPropsWithoutRef<'div'>, 'children'> {
+  /** Row labels, top to bottom (e.g. weekdays). */
+  rows: string[];
+  /** Column labels, start to end (e.g. hours). */
+  cols: string[];
+  /** One array per row with one value per column. null is no data and is drawn hatched. A row whose length differs from `cols` throws. */
+  values: (number | null)[][];
+  /** The hue of the five steps. Default 'chart-1'. */
+  tone?: ChartTone;
+  /** Formats the readout, the legend and the table. Default: numbers in `locale`. */
+  valueFormat?: (v: number) => string;
+  /** Show only the columns from the first to the second index, both included (for a narrow screen). The table keeps every value. */
+  colRange?: [number, number];
+  /** 'all' labels every column; 'every3' every third. Default 'every3' below 768px, else 'all'. */
+  colTicks?: 'all' | 'every3';
+  /** A low-to-high strip with the formatted lowest and highest value. Default true. */
+  legend?: boolean;
+  /** Accessible name of the grid. */
+  label: string;
+  /** Show a skeleton instead. */
+  loading?: boolean;
+  /** Shown when there are no rows or columns. Default: the "noData" string. */
+  empty?: ReactNode;
+  /** The locale of the default value format. Default: the provider's locale, else en-US. */
+  locale?: string;
+  /** Merged onto the root's classes. */
+  className?: string;
+  /** The root div. */
+  ref?: Ref<HTMLDivElement>;
+}
+
+/** A grid of cells shaded in five steps of one hue (busy hours by weekday, activity by day). Hover, tap or arrow
+ *  keys select a cell and show "<row> <col>: <value>" under the grid; on touch screens that line has 44px
+ *  Previous and Next buttons that step through the cells, so no value needs a smaller target. Cells are at least
+ *  20px; null cells are hatched. A hidden table carries every value. */
+export function HeatGrid({
+  rows,
+  cols,
+  values,
+  tone = 'chart-1',
+  valueFormat,
+  colRange,
+  colTicks,
+  legend = true,
+  label,
+  loading,
+  empty,
+  locale,
+  className,
+  ref,
+  ...rest
+}: HeatGridProps) {
+  if (values.length !== rows.length) throw new Error(`HeatGrid: ${values.length} value rows for ${rows.length} rows`);
+  values.forEach((row, r) => {
+    if (row.length !== cols.length) throw new Error(`HeatGrid: row ${r} has ${row.length} values for ${cols.length} columns`);
+  });
+  const t = useStrings(DISPLAY_STRINGS, CALENDAR_VIEW_STRINGS);
+  const config = useNishContext();
+  const loc = locale ?? config.locale ?? 'en-US';
+  const fmt = valueFormat ?? ((v: number) => chartNumber(v, loc));
+  const narrow = useNarrow();
+  const coarse = useMediaQuery('(pointer: coarse)');
+  const [sel, setSel] = useState<{ r: number; c: number } | null>(null);
+
+  if (loading) return <Skeleton className={cn('h-48 w-full rounded-xl', className)} />;
+  if (!rows.length || !cols.length) {
+    return (
+      <div
+        {...rest}
+        ref={ref}
+        role="img"
+        aria-label={t.noDataNamed(label)}
+        className={cn('flex min-h-32 w-full items-center justify-center text-sm text-th-hi3', className)}
+      >
+        {empty ?? t.noData}
+      </div>
+    );
+  }
+
+  const lo = colRange ? Math.max(0, Math.min(cols.length - 1, Math.min(colRange[0], colRange[1]))) : 0;
+  const hi = colRange ? Math.max(lo, Math.min(cols.length - 1, Math.max(colRange[0], colRange[1]))) : cols.length - 1;
+  const shownCols: number[] = [];
+  for (let c = lo; c <= hi; c++) shownCols.push(c);
+  const ticks = colTicks ?? (narrow ? 'every3' : 'all');
+  let vMin = Infinity;
+  let vMax = -Infinity;
+  for (const row of values) {
+    for (const c of shownCols) {
+      const v = row[c];
+      if (typeof v === 'number' && Number.isFinite(v)) {
+        vMin = Math.min(vMin, v);
+        vMax = Math.max(vMax, v);
+      }
+    }
+  }
+  const hasData = vMax > -Infinity;
+  const color = toneColor(tone, 0);
+  const stepOf = (v: number | null | undefined): number | null => {
+    if (typeof v !== 'number' || !Number.isFinite(v)) return null;
+    if (v <= 0 || vMax <= 0) return 0;
+    return Math.min(5, Math.max(1, Math.ceil((v / vMax) * 5)));
+  };
+  const cur = sel && sel.r < rows.length && sel.c >= lo && sel.c <= hi ? sel : null;
+  const flat = rows.length * shownCols.length;
+  const posOf = (s: { r: number; c: number }) => s.r * shownCols.length + (s.c - lo);
+  const atPos = (p: number) => ({ r: Math.floor(p / shownCols.length), c: lo + (p % shownCols.length) });
+  const step = (d: number) => setSel(atPos(cur ? Math.min(flat - 1, Math.max(0, posOf(cur) + d)) : d > 0 ? 0 : flat - 1));
+  const readout = cur ? `${rows[cur.r]} ${cols[cur.c]}: ${values[cur.r]![cur.c] == null ? t.noData : fmt(values[cur.r]![cur.c] as number)}` : '';
+
+  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const rtl = isRtl(e.currentTarget);
+    const base = cur ?? { r: 0, c: lo };
+    let next: { r: number; c: number } | null = null;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      const d = (e.key === 'ArrowRight' ? 1 : -1) * (rtl ? -1 : 1);
+      next = cur ? { r: base.r, c: Math.min(hi, Math.max(lo, base.c + d)) } : base;
+    } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      next = cur ? { r: Math.min(rows.length - 1, Math.max(0, base.r + (e.key === 'ArrowDown' ? 1 : -1))), c: base.c } : base;
+    } else if (e.key === 'Home') next = { r: base.r, c: lo };
+    else if (e.key === 'End') next = { r: base.r, c: hi };
+    else if (e.key === 'Escape') {
+      setSel(null);
+      return;
+    }
+    if (next) {
+      e.preventDefault();
+      setSel(next);
+    }
+  };
+  const pickFrom = (target: EventTarget | null) => {
+    const el = (target as Element | null)?.closest?.('[data-cell]');
+    if (!el) return;
+    const r = Number(el.getAttribute('data-r'));
+    const c = Number(el.getAttribute('data-c'));
+    if (Number.isFinite(r) && Number.isFinite(c)) setSel({ r, c });
+  };
+
+  return (
+    <div {...rest} ref={ref} className={cn('w-full min-w-0', className)} data-cols={shownCols.length}>
+      <div className="w-full overflow-x-auto">
+        <div
+          role="img"
+          tabIndex={0}
+          aria-label={label}
+          className="grid w-full gap-0.5 rounded-md p-0.5 outline-none focus-visible:ring-2 focus-visible:ring-th-accent forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-[Highlight]"
+          style={{ gridTemplateColumns: `max-content repeat(${shownCols.length}, minmax(20px, 1fr))`, touchAction: 'pan-x pan-y' }}
+          onKeyDown={onKey}
+          onPointerDown={(e) => pickFrom(e.target)}
+          onPointerMove={(e) => {
+            if (e.pointerType === 'mouse') pickFrom(e.target);
+          }}
+          onPointerLeave={(e) => {
+            if (e.pointerType === 'mouse') setSel(null);
+          }}
+        >
+          {rows.map((rowLabel, r) => (
+            <div key={r} className="contents">
+              <div className="flex items-center pe-1.5 text-xs text-th-hi3" aria-hidden="true">
+                {rowLabel}
+              </div>
+              {shownCols.map((c) => {
+                const v = values[r]![c];
+                const s = stepOf(v);
+                const isSel = cur?.r === r && cur.c === c;
+                return (
+                  <div
+                    key={c}
+                    data-cell=""
+                    data-r={r}
+                    data-c={c}
+                    data-step={s ?? 'none'}
+                    aria-hidden="true"
+                    className={cn(
+                      'h-5 min-w-5 rounded-sm forced-colors:border forced-colors:border-[color:CanvasText]',
+                      isSel && 'outline-2 outline-offset-1 outline-solid outline-th-hi forced-colors:outline-[Highlight]',
+                    )}
+                    style={{ background: s == null ? HEAT_NONE : heatFill(color, s) }}
+                  />
+                );
+              })}
+            </div>
+          ))}
+          <div aria-hidden="true" />
+          {shownCols.map((c) => (
+            <div key={c} aria-hidden="true" className="relative h-4 overflow-visible">
+              {(ticks === 'all' || c % 3 === 0) && (
+                <span className="absolute start-0 top-0 whitespace-nowrap text-2xs leading-4 text-th-hi3">{cols[c]}</span>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="mt-1 flex min-h-5 items-center gap-1">
+        {coarse && (
+          <IconButton label={t.heatPrevious} className="min-h-11 min-w-11" onClick={() => step(-1)}>
+            <ChevronLeftIcon className="rtl:-scale-x-100" />
+          </IconButton>
+        )}
+        <div className="min-w-0 flex-1 text-sm tabular-nums text-th-hi2" aria-live="polite">
+          {readout}
+        </div>
+        {coarse && (
+          <IconButton label={t.heatNext} className="min-h-11 min-w-11" onClick={() => step(1)}>
+            <ChevronRightIcon className="rtl:-scale-x-100" />
+          </IconButton>
+        )}
+      </div>
+      {legend && hasData && (
+        <div className="mt-1 flex items-center gap-2 text-xs tabular-nums text-th-hi3" aria-hidden="true" data-legend="">
+          <span>{fmt(vMin)}</span>
+          <span className="flex gap-0.5">
+            {[0, 1, 2, 3, 4, 5].map((s) => (
+              <span key={s} className="h-3 w-4 rounded-sm forced-colors:border forced-colors:border-[color:CanvasText]" style={{ background: heatFill(color, s) }} />
+            ))}
+          </span>
+          <span>{fmt(vMax)}</span>
+        </div>
+      )}
+      <div className="sr-only">
+        <table>
+        <caption>{label}</caption>
+        <thead>
+          <tr>
+            <td />
+            {cols.map((c, i) => (
+              <th key={i} scope="col">
+                {c}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((rowLabel, r) => (
+            <tr key={r}>
+              <th scope="row">{rowLabel}</th>
+              {values[r]!.map((v, c) => (
+                <td key={c}>{v == null ? t.noData : fmt(v)}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      </div>
+    </div>
+  );
+}
+
+/** One row of RankedBars. */
+export interface RankedBarsItem {
+  /** Passed to `onSelect`; also the React key. */
+  id: string;
+  /** The name beside the value; truncated, with the full text in its title. */
+  label: string;
+  /** The bar's length from zero. Negative and non-finite values count as zero. */
+  value: number;
+  /** A second line under the label (e.g. "6 meetings"). */
+  detail?: string;
+}
+
+export interface RankedBarsProps extends Omit<ComponentPropsWithoutRef<'div'>, 'children' | 'onSelect'> {
+  /** The rows. */
+  items: RankedBarsItem[];
+  /** How many rows to show. Default 10. */
+  max?: number;
+  /** Formats the values. Default: numbers in `locale`. */
+  valueFormat?: (v: number) => string;
+  /** The bar color. Default 'chart-1'. */
+  tone?: ChartTone;
+  /** Makes each row a 44px button; gets the row's id. */
+  onSelect?: (id: string) => void;
+  /** True when `items` is already in the order to show. Default false: sorted by value, largest first (ties keep their order). */
+  sorted?: boolean;
+  /** Accessible name of the list. */
+  label: string;
+  /** Show a skeleton instead. */
+  loading?: boolean;
+  /** Shown when there are no items. Default: the "noData" string. */
+  empty?: ReactNode;
+  /** The locale of the default value format. Default: the provider's locale, else en-US. */
+  locale?: string;
+  /** Merged onto the root's classes. */
+  className?: string;
+  /** The root div. */
+  ref?: Ref<HTMLDivElement>;
+}
+
+/** A ranked list of horizontal bars from zero: who you meet with most, top senders. The label sits above its bar
+ *  with the value at the end and `detail` as a second line. The form to use instead of a pie. Bars grow from the
+ *  start edge, so they mirror in right-to-left layouts. */
+export function RankedBars({
+  items,
+  max = 10,
+  valueFormat,
+  tone = 'chart-1',
+  onSelect,
+  sorted = false,
+  label,
+  loading,
+  empty,
+  locale,
+  className,
+  ref,
+  ...rest
+}: RankedBarsProps) {
+  const t = useStrings(DISPLAY_STRINGS);
+  const config = useNishContext();
+  const loc = locale ?? config.locale ?? 'en-US';
+  const fmt = valueFormat ?? ((v: number) => chartNumber(v, loc));
+
+  if (loading) {
+    return (
+      <div {...rest} ref={ref} aria-hidden="true" className={cn('flex w-full flex-col gap-3', className)}>
+        {[0, 1, 2, 3].map((i) => (
+          <Skeleton key={i} className="h-9 w-full rounded-md" />
+        ))}
+      </div>
+    );
+  }
+  if (!items.length) {
+    return (
+      <div {...rest} ref={ref} role="img" aria-label={t.noDataNamed(label)} className={cn('flex min-h-24 w-full items-center justify-center text-sm text-th-hi3', className)}>
+        {empty ?? t.noData}
+      </div>
+    );
+  }
+
+  const clean = (v: number) => (Number.isFinite(v) && v > 0 ? v : 0);
+  const rowsAll = sorted ? items : items.map((it, i) => ({ it, i })).sort((a, b) => clean(b.it.value) - clean(a.it.value) || a.i - b.i).map((x) => x.it);
+  const rowsShown = rowsAll.slice(0, Math.max(0, max));
+  const top = Math.max(0, ...rowsShown.map((it) => clean(it.value))) || 1;
+  const color = toneColor(tone, 0);
+
+  return (
+    <div {...rest} ref={ref} className={cn('w-full min-w-0', className)}>
+      <ol aria-label={label} className="flex flex-col gap-1">
+        {rowsShown.map((it) => {
+          const v = clean(it.value);
+          const body = (
+            <>
+              <span className="flex items-baseline gap-2">
+                <span className="min-w-0 flex-1 truncate text-sm text-th-hi" title={it.label}>
+                  {it.label}
+                </span>
+                <span className="shrink-0 text-sm font-medium tabular-nums text-th-hi">{fmt(it.value)}</span>
+              </span>
+              <span className="mt-1 block h-2 w-full overflow-hidden rounded-full bg-th-overlay forced-colors:border forced-colors:border-[color:CanvasText]" aria-hidden="true">
+                <span className="block h-full rounded-full forced-colors:bg-[color:Highlight]" style={{ width: `${(v / top) * 100}%`, background: color }} />
+              </span>
+              {it.detail && <span className="mt-0.5 block truncate text-xs text-th-hi3">{it.detail}</span>}
+            </>
+          );
+          return (
+            <li key={it.id} data-id={it.id}>
+              {onSelect ? (
+                <button
+                  type="button"
+                  onClick={() => onSelect(it.id)}
+                  className="block min-h-11 w-full rounded-lg px-1.5 py-1 text-start outline-none hover:bg-th-elevated focus-visible:ring-2 focus-visible:ring-th-accent forced-colors:focus-visible:outline-2 forced-colors:focus-visible:outline-solid forced-colors:focus-visible:outline-[Highlight]"
+                >
+                  {body}
+                </button>
+              ) : (
+                <div className="px-1.5 py-1">{body}</div>
+              )}
+            </li>
+          );
+        })}
+      </ol>
     </div>
   );
 }
