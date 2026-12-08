@@ -1,6 +1,6 @@
 {
-  "comment": "Gzip KB of an esbuild bundle (minified, react/react-dom/jsx-runtime external, dynamic import() left out = entry plus static imports) of the import, built from dist/esm. 3.0: the fleet names (SystemCanvas, Inbox, ServiceTokensSection) are measured from their own subpaths (nish-ui/system-canvas, nish-ui/inbox, nish-ui/service-tokens) and are off the root; each component carries only its own default strings (useStrings with groups) instead of all of them; the Toaster loads its cards lazily (components/toast-card.js, listed in AppShell mustNotInclude); the AppShell target of 34 is met (33.6 gz). The everything-from-. row is measured plus 0.5 so growth fails CI. It is not 100: the rest is the general components. What 100 KB would take, from the 3.0 spec: flow 5.4, split 5.0, forms extras 5.1, charts 4.8, Calendar+DatePicker 4.4, VirtualList+VirtualTable 4.2 KB off the root. mustNotInclude fails the row when a module that must stay lazy is in the initial bundle. Other rows are measured plus 0.2 rounded up to 0.1 where 3.0 shrank them, and unchanged elsewhere. 3.5.0: the dashboard kit (Tile, DashGrid, KpiStrip, Delta, DashEditGrid, ChipFilter, AppearanceFields, the layout helpers, niceTicks, the appearance tokens) joins the root, so everything-from-. is raised to the new measured 137.9 plus 0.5; the new rows are measured plus 0.2 rounded up to 0.1. tarballMaxBytes is 2.9 MB (2.76 MB measured) because the opt-in fonts-extra.css self-hosts five Latin variable faces and their licenses (about 0.35 MB). 3.6.0: ApprovalSheet and PasskeyPrompt join the root, so everything-from-. is raised to the new measured 139.6 plus 0.5 (rounded up to 140.2); their rows are measured plus 0.2 rounded up to 0.1. 3.8.0: SwipeRow joins the root, so everything-from-. is raised to the new measured 141.14 plus 0.5 (rounded up to 141.7); its row is measured plus 0.2 rounded up to 0.1. 3.9.0: UptimeBars joins the root, so everything-from-. is raised to the new measured 141.74 plus 0.5 (rounded up to 142.3); its row is measured plus 0.2 rounded up to 0.1. 3.10.0: the chat kit (UserTurn, AssistantTurn, AssistantMark, ChatThinking, ToolCallGroup, ChatApprovalCard, ChatResultCard, ChatComposer, Markdown) is its own subpath, nish-ui/chat, and the everything-from-. row lists its modules in mustNotInclude so the root never pulls it; only its default strings (the chat group in DEFAULT_STRINGS) reach the root, so everything-from-. is raised to the new measured 142.06 plus 0.5 (rounded up to 142.6); the new rows are measured plus 0.2 rounded up to 0.1. 3.12.0: ChatAttachment, ChatQuestionCard and PaperclipIcon join nish-ui/chat, so its row is raised to the new measured 22.52 plus 0.2 rounded up to 0.1 (22.8). 3.13.0: StackedBarChart (in the charts module) and SandboxFrame join the root, so everything-from-. is raised to the new measured 143.72 plus 0.5 (rounded up to 144.3); the SandboxFrame row is measured (9.62, mostly cn) plus 0.2 rounded up to 0.1 (9.9).",
-  "tarballMaxBytes": 3040870,
+  "comment": "Gzip KB of an esbuild bundle (minified, react/react-dom/jsx-runtime external, dynamic import() left out = entry plus static imports) of the import, built from dist/esm. 3.0: the fleet names (SystemCanvas, Inbox, ServiceTokensSection) are measured from their own subpaths (nish-ui/system-canvas, nish-ui/inbox, nish-ui/service-tokens) and are off the root; each component carries only its own default strings (useStrings with groups) instead of all of them; the Toaster loads its cards lazily (components/toast-card.js, listed in AppShell mustNotInclude); the AppShell target of 34 is met (33.6 gz). The everything-from-. row is measured plus 0.5 so growth fails CI. It is not 100: the rest is the general components. What 100 KB would take, from the 3.0 spec: flow 5.4, split 5.0, forms extras 5.1, charts 4.8, Calendar+DatePicker 4.4, VirtualList+VirtualTable 4.2 KB off the root. mustNotInclude fails the row when a module that must stay lazy is in the initial bundle. Other rows are measured plus 0.2 rounded up to 0.1 where 3.0 shrank them, and unchanged elsewhere. 3.5.0: the dashboard kit (Tile, DashGrid, KpiStrip, Delta, DashEditGrid, ChipFilter, AppearanceFields, the layout helpers, niceTicks, the appearance tokens) joins the root, so everything-from-. is raised to the new measured 137.9 plus 0.5; the new rows are measured plus 0.2 rounded up to 0.1. tarballMaxBytes is 2.9 MB (2.76 MB measured) because the opt-in fonts-extra.css self-hosts five Latin variable faces and their licenses (about 0.35 MB). 3.6.0: ApprovalSheet and PasskeyPrompt join the root, so everything-from-. is raised to the new measured 139.6 plus 0.5 (rounded up to 140.2); their rows are measured plus 0.2 rounded up to 0.1. 3.8.0: SwipeRow joins the root, so everything-from-. is raised to the new measured 141.14 plus 0.5 (rounded up to 141.7); its row is measured plus 0.2 rounded up to 0.1. 3.9.0: UptimeBars joins the root, so everything-from-. is raised to the new measured 141.74 plus 0.5 (rounded up to 142.3); its row is measured plus 0.2 rounded up to 0.1. 3.10.0: the chat kit (UserTurn, AssistantTurn, AssistantMark, ChatThinking, ToolCallGroup, ChatApprovalCard, ChatResultCard, ChatComposer, Markdown) is its own subpath, nish-ui/chat, and the everything-from-. row lists its modules in mustNotInclude so the root never pulls it; only its default strings (the chat group in DEFAULT_STRINGS) reach the root, so everything-from-. is raised to the new measured 142.06 plus 0.5 (rounded up to 142.6); the new rows are measured plus 0.2 rounded up to 0.1. 3.12.0: ChatAttachment, ChatQuestionCard and PaperclipIcon join nish-ui/chat, so its row is raised to the new measured 22.52 plus 0.2 rounded up to 0.1 (22.8). 3.13.0: StackedBarChart (in the charts module) and SandboxFrame join the root, so everything-from-. is raised to the new measured 143.72 plus 0.5 (rounded up to 144.3); the SandboxFrame row is measured (9.62, mostly cn) plus 0.2 rounded up to 0.1 (9.9). 3.14.0: WeekCalendar, AgendaList, MonthCalendar, HeatGrid and RankedBars join the root, so everything-from-. is raised to the new measured 151.99 plus 0.5 (rounded to 152.5); the WeekCalendar (16.34, with AgendaList), MonthCalendar (16.01) and HeatGrid (13.02) rows are measured plus 0.2 rounded up to 0.1; tarballMaxBytes is raised to 3,250,000 bytes (2.96 MB measured).",
+  "tarballMaxBytes": 3250000,
   "imports": [
     {
       "name": "cn",
@@ -244,6 +244,24 @@
       "maxKB": 9.9
     },
     {
+      "name": "WeekCalendar",
+      "from": "nish-ui",
+      "import": "WeekCalendar",
+      "maxKB": 16.6
+    },
+    {
+      "name": "MonthCalendar",
+      "from": "nish-ui",
+      "import": "MonthCalendar",
+      "maxKB": 16.3
+    },
+    {
+      "name": "HeatGrid",
+      "from": "nish-ui",
+      "import": "HeatGrid",
+      "maxKB": 13.3
+    },
+    {
       "name": "SandboxFrame",
       "from": "nish-ui",
       "import": "SandboxFrame",
@@ -271,7 +289,7 @@
       "name": "everything from .",
       "from": "nish-ui",
       "import": "*",
-      "maxKB": 144.3,
+      "maxKB": 152.5,
       "mustNotInclude": [
         "chat.js",
         "components/chat.js",

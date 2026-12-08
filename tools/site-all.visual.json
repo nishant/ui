@@ -655,6 +655,31 @@
       "waitFor": "[data-page]"
     },
     {
+      "name": "heat-grid",
+      "url": "http://localhost:5191/#/components/heat-grid",
+      "waitFor": "[data-page]"
+    },
+    {
+      "name": "ranked-bars",
+      "url": "http://localhost:5191/#/components/ranked-bars",
+      "waitFor": "[data-page]"
+    },
+    {
+      "name": "week-calendar",
+      "url": "http://localhost:5191/#/components/week-calendar",
+      "waitFor": "[data-page]"
+    },
+    {
+      "name": "agenda-list",
+      "url": "http://localhost:5191/#/components/agenda-list",
+      "waitFor": "[data-page]"
+    },
+    {
+      "name": "month-calendar",
+      "url": "http://localhost:5191/#/components/month-calendar",
+      "waitFor": "[data-page]"
+    },
+    {
       "name": "sandbox-frame",
       "url": "http://localhost:5191/#/components/sandbox-frame",
       "waitFor": "[data-page]"

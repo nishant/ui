@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { createRef } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BarChart, LineChart, RangeBar, StackedBarChart } from './charts';
+import { BarChart, HeatGrid, LineChart, RangeBar, RankedBars, StackedBarChart } from './charts';
 import { niceTicks, STACKED_BAR_MAX_SERIES } from './charts-classes';
 import { NishProvider } from './provider';
 
@@ -724,5 +724,145 @@ describe('StackedBarChart', () => {
     const { container } = render(<StackedBarChart label="Mail" buckets={DAYS} series={two} showValues="always" />);
     const texts = [...svg(container).querySelectorAll('text')].map((t) => t.textContent);
     expect(texts).toEqual(expect.arrayContaining(['12', '24', '0', '10']));
+  });
+});
+
+describe('HeatGrid', () => {
+  const ROWS = ['Mon', 'Tue'];
+  const COLS = ['0', '1', '2', '3'];
+  const VALUES = [
+    [0, 1, 2, null],
+    [4, 3, null, 0.5],
+  ];
+  const cells = (c: HTMLElement) => [...c.querySelectorAll('[data-cell]')] as HTMLElement[];
+
+  it('shades cells in steps of one hue and hatches null cells', () => {
+    const { container } = render(<HeatGrid label="Busy" rows={ROWS} cols={COLS} values={VALUES} />);
+    expect(cells(container).map((c) => c.getAttribute('data-step'))).toEqual(['0', '2', '3', 'none', '5', '4', 'none', '1']);
+    expect(cells(container)[3]!.style.background).toContain('repeating-linear-gradient');
+  });
+
+  it('throws when a row length differs from cols', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(() => render(<HeatGrid label="Busy" rows={ROWS} cols={COLS} values={[[1, 2, 3, 4], [1, 2]]} />)).toThrow(/row 1 has 2 values/);
+  });
+
+  it('selects cells by tap and keys and reads out row, column and value', () => {
+    const { container } = render(<HeatGrid label="Busy" rows={ROWS} cols={COLS} values={VALUES} valueFormat={(v) => `${v} h`} />);
+    const live = container.querySelector('[aria-live]')!;
+    fireEvent.pointerDown(cells(container)[5]!);
+    expect(live.textContent).toBe('Tue 1: 3 h');
+    const grid = screen.getByRole('img', { name: 'Busy' });
+    fireEvent.keyDown(grid, { key: 'ArrowRight' });
+    expect(live.textContent).toBe('Tue 2: No data');
+    fireEvent.keyDown(grid, { key: 'ArrowUp' });
+    expect(live.textContent).toBe('Mon 2: 2 h');
+    fireEvent.keyDown(grid, { key: 'Escape' });
+    expect(live.textContent).toBe('');
+  });
+
+  it('shows only colRange, labels every third column, and keeps every value in the table', () => {
+    const cols = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
+    const values = [Array.from({ length: 24 }, (_, i) => i)];
+    const { container } = render(<HeatGrid label="Busy" rows={['Mon']} cols={cols} values={values} colRange={[6, 21]} colTicks="every3" />);
+    expect(cells(container)).toHaveLength(16);
+    const ticks = [...container.querySelectorAll('[data-cols] span.whitespace-nowrap')].map((s) => s.textContent);
+    expect(ticks).toEqual(['06', '09', '12', '15', '18', '21']);
+    expect(container.querySelectorAll('tbody td')).toHaveLength(24);
+  });
+
+  it('draws a legend with the formatted lowest and highest values', () => {
+    const { container } = render(<HeatGrid label="Busy" rows={ROWS} cols={COLS} values={VALUES} />);
+    expect(container.querySelector('[data-legend]')!.textContent).toBe('04');
+  });
+
+  it('has 44px Previous and Next buttons on touch that step through cells', () => {
+    window.matchMedia = ((q: string) => ({ matches: q.includes('coarse'), media: q, addEventListener() {}, removeEventListener() {} })) as never;
+    const { container } = render(<HeatGrid label="Busy" rows={ROWS} cols={COLS} values={VALUES} />);
+    const next = screen.getByRole('button', { name: 'Next cell' });
+    expect(next.className).toContain('min-h-11');
+    fireEvent.click(next);
+    expect(container.querySelector('[aria-live]')!.textContent).toBe('Mon 0: 0');
+    fireEvent.click(screen.getByRole('button', { name: 'Previous cell' }));
+    expect(container.querySelector('[aria-live]')!.textContent).toBe('Mon 0: 0');
+  });
+
+  it('swaps Left and Right in right-to-left layouts', () => {
+    vi.spyOn(window, 'getComputedStyle').mockReturnValue({ direction: 'rtl' } as CSSStyleDeclaration);
+    const { container } = render(
+      <div dir="rtl">
+        <HeatGrid label="Busy" rows={ROWS} cols={COLS} values={VALUES} />
+      </div>,
+    );
+    const grid = container.querySelector('[role="img"]')!;
+    fireEvent.pointerDown(cells(container)[1]!);
+    fireEvent.keyDown(grid, { key: 'ArrowLeft' });
+    expect(container.querySelector('[aria-live]')!.textContent).toBe('Mon 2: 2');
+  });
+
+  it('shows the empty text with no rows, and a skeleton while loading', () => {
+    const { container, rerender } = render(<HeatGrid label="Busy" rows={[]} cols={[]} values={[]} empty="No meetings in this range." />);
+    expect(container.textContent).toBe('No meetings in this range.');
+    rerender(<HeatGrid label="Busy" rows={ROWS} cols={COLS} values={VALUES} loading />);
+    expect(container.querySelector('.nish-skeleton')).toBeTruthy();
+  });
+
+  it('takes a ref, className and rest props', () => {
+    const ref = createRef<HTMLDivElement>();
+    render(<HeatGrid ref={ref} className="extra" data-x="1" label="Busy" rows={ROWS} cols={COLS} values={VALUES} />);
+    expect(ref.current!.className).toContain('extra');
+    expect(ref.current!.getAttribute('data-x')).toBe('1');
+  });
+});
+
+describe('RankedBars', () => {
+  const PEOPLE = [
+    { id: 'a', label: 'Ada', value: 3, detail: '4 meetings' },
+    { id: 'b', label: 'Ben', value: 7 },
+    { id: 'c', label: 'Cy', value: 3 },
+    { id: 'z', label: 'Zero', value: 0 },
+  ];
+  const labels = (c: HTMLElement) => [...c.querySelectorAll('li')].map((li) => li.getAttribute('data-id'));
+
+  it('sorts by value, largest first, keeping ties in order, and draws bars from zero', () => {
+    const { container } = render(<RankedBars label="People" items={PEOPLE} />);
+    expect(labels(container)).toEqual(['b', 'a', 'c', 'z']);
+    const widths = [...container.querySelectorAll('li span[aria-hidden] > span')].map((s) => (s as HTMLElement).style.width);
+    expect(widths[0]).toBe('100%');
+    expect(Number.parseFloat(widths[1]!)).toBeCloseTo((3 / 7) * 100);
+    expect(widths[3]).toBe('0%');
+    expect(screen.getByRole('list', { name: 'People' })).toBeTruthy();
+  });
+
+  it('keeps the given order with sorted and stops at max', () => {
+    const { container } = render(<RankedBars label="People" items={PEOPLE} sorted max={2} />);
+    expect(labels(container)).toEqual(['a', 'b']);
+  });
+
+  it('shows the detail line, the full label in title, and formatted values', () => {
+    const { container } = render(<RankedBars label="People" items={PEOPLE} valueFormat={(v) => `${v} h`} />);
+    expect(container.textContent).toContain('4 meetings');
+    expect(container.querySelector('[title="Ada"]')).toBeTruthy();
+    expect(container.textContent).toContain('7 h');
+  });
+
+  it('makes rows 44px buttons with onSelect', () => {
+    const onSelect = vi.fn();
+    render(<RankedBars label="People" items={PEOPLE} onSelect={onSelect} />);
+    const b = screen.getByRole('button', { name: /Ben/ });
+    expect(b.className).toContain('min-h-11');
+    fireEvent.click(b);
+    expect(onSelect).toHaveBeenCalledWith('b');
+  });
+
+  it('shows the empty text, a skeleton, and takes a ref and rest props', () => {
+    const ref = createRef<HTMLDivElement>();
+    const { container, rerender } = render(<RankedBars ref={ref} data-x="1" label="People" items={[]} empty="Nobody yet." />);
+    expect(container.textContent).toBe('Nobody yet.');
+    rerender(<RankedBars ref={ref} data-x="1" className="extra" label="People" items={PEOPLE} />);
+    expect(ref.current!.getAttribute('data-x')).toBe('1');
+    expect(ref.current!.className).toContain('extra');
+    rerender(<RankedBars label="People" items={PEOPLE} loading />);
+    expect(container.querySelectorAll('.nish-skeleton')).toHaveLength(4);
   });
 });

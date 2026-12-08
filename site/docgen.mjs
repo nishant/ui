@@ -89,6 +89,11 @@ export const COMPONENTS = [
   'LineChart',
   'BarChart',
   'StackedBarChart',
+  'HeatGrid',
+  'RankedBars',
+  'WeekCalendar',
+  'AgendaList',
+  'MonthCalendar',
   'SandboxFrame',
   'RangeBar',
   'CommandPalette',
@@ -182,12 +187,13 @@ const FUNCTIONS = [
   'approvalCountdown', 'approvalSide', 'approvalState',
   'toolCallTotals', 'chatSecondsText', 'approvalMinutesLeft', 'canSendChat', 'questionAnswers', 'parseMarkdown', 'markdownHref',
   'sandboxFrameDocument',
+  'zonedTime', 'zonedDate', 'calendarItemDays',
 ];
 const INTERFACES = ['DateRange', 'VirtualListHandle', 'ScrollToIndexOptions', 'TreeNode', 'ThemeState', 'ToastItem', 'ToastOptions', 'SegmentedProps', 'SegmentedOption', 'TabItem', 'MountThemeToggleOptions', 'ChartTheme', 'ShowToastOptions', 'ConfirmDialogOptions', 'KeyValueItem', 'ChartLegendItem',
   'ApiFetchOptions', 'ApiConfig', 'UseResourceOptions', 'Resource', 'FilterBarProps', 'FilterSheetProps', 'UrlStateAdapter', 'SaveStatus', 'NishThemeInitOptions', 'ServiceTokensSectionProps', 'CanvasLayout', 'RoutedEdge',
   'KpiItem', 'DashWidget', 'DashLayout', 'DashCatalogItem', 'AppearancePrefs', 'ChipFilterOption',
   'ApprovalFact', 'SwipeAction', 'ToolCall', 'ChatQuestionOption',
-  'StackedBarSeries', 'SandboxFrameDocumentOptions', 'SandboxFrameDocument', 'SpaCspOptions',
+  'StackedBarSeries', 'RankedBarsItem', 'CalendarItem', 'SandboxFrameDocumentOptions', 'SandboxFrameDocument', 'SpaCspOptions',
 ];
 
 const fromPackage = (node) => !node.getSourceFile().fileName.includes('/node_modules/');

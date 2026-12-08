@@ -186,7 +186,15 @@ export type {
   LinkCardAccent,
   AsyncPanelProps,
 } from './components/data';
-export { LineChart, BarChart, StackedBarChart, RangeBar } from './components/charts';
+export { LineChart, BarChart, StackedBarChart, HeatGrid, RankedBars, RangeBar } from './components/charts';
+export { WeekCalendar } from './components/week-calendar';
+export type { WeekCalendarProps } from './components/week-calendar';
+export { AgendaList } from './components/agenda-list';
+export type { AgendaListProps } from './components/agenda-list';
+export { MonthCalendar } from './components/month-calendar';
+export type { MonthCalendarProps } from './components/month-calendar';
+export { zonedDate, zonedTime, calendarItemDays } from './components/calendar-items';
+export type { CalendarItem, CalendarItemStatus } from './components/calendar-items';
 export { SandboxFrame } from './components/sandbox-frame';
 export type { SandboxFrameProps } from './components/sandbox-frame';
 export type {
@@ -197,6 +205,9 @@ export type {
   BarChartProps,
   StackedBarChartProps,
   StackedBarSeries,
+  HeatGridProps,
+  RankedBarsProps,
+  RankedBarsItem,
   RangeBarProps,
 } from './components/charts';
 export { niceTicks, STACKED_BAR_MAX_SERIES } from './components/charts-classes';
