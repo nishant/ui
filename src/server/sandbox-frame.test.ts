@@ -19,12 +19,13 @@ describe('sandboxFrameDocument', () => {
     const { body } = sandboxFrameDocument({ html: HOSTILE });
     expect(body.startsWith('<meta charset="utf-8"><meta name="referrer" content="no-referrer"><script>')).toBe(true);
     expect(body.endsWith(HOSTILE)).toBe(true);
-    expect(body.match(/<script>/g)).toHaveLength(2);
+    expect(body.split('<script>')).toHaveLength(3);
   });
 
   it('allows only the frame script, by its sha256', () => {
     const { body, headers } = sandboxFrameDocument({ html: HOSTILE });
-    const script = /^<meta[^>]*><meta[^>]*><script>(.*?)<\/script>/.exec(body)?.[1] ?? '';
+    const open = body.indexOf('<script>') + '<script>'.length;
+    const script = body.slice(open, body.indexOf('</' + 'script>', open));
     expect(script).toContain('nishFrame');
     const hash = `'sha256-${createHash('sha256').update(script, 'utf8').digest('base64')}'`;
     const d = directives(headers['Content-Security-Policy']);
