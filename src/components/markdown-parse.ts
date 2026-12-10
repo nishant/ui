@@ -19,7 +19,8 @@ export type MarkdownInline =
   | { type: 'strong'; children: MarkdownInline[] }
   | { type: 'em'; children: MarkdownInline[] }
   | { type: 'del'; children: MarkdownInline[] }
-  /** `href` is already vetted by `markdownHref`; a refused link is parsed as its text instead. */
+  /** `href` is already vetted by `markdownHref`, or is a same-page `#/...` route from `resolveHref`; a refused link
+   *  is parsed as its text instead. */
   | { type: 'link'; href: string; children: MarkdownInline[] }
   /** `href` is null when the URL is refused; the image is then plain text. */
   | { type: 'image'; href: string | null; alt: string }
@@ -67,6 +68,28 @@ export function markdownHref(url: string): string | null {
   } catch {
     return null;
   }
+}
+
+/** Options for `parseMarkdown` and `parseInline`. */
+export interface MarkdownParseOptions {
+  /** Called only for a link URL that `markdownHref` refuses (`note:abc`, a relative path). A result that starts
+   *  with `#/` and has no whitespace or control character becomes a same-tab link; anything else (null, another
+   *  scheme, `javascript:`) leaves the link as its text. Images ignore it. */
+  resolveHref?: (url: string) => string | null;
+}
+
+/** The `#/...` route `resolveHref` gives for a refused URL, or null. A throwing resolver counts as null. */
+function localHref(url: string, opts: MarkdownParseOptions): string | null {
+  if (!opts.resolveHref) return null;
+  let out: unknown;
+  try {
+    out = opts.resolveHref(url);
+  } catch {
+    return null;
+  }
+  if (typeof out !== 'string' || !out.startsWith('#/')) return null;
+  // eslint-disable-next-line no-control-regex
+  return /[\u0000-\u001f\u007f\s]/.test(out) ? null : out;
 }
 
 /** The host of an http or https link (`docs.example.com`), or null for mailto and anything unparseable. */
@@ -156,11 +179,11 @@ export function markdownPlainText(source: string, options: { codeBlock?: string 
 /** Parses Markdown source: paragraphs, ATX headings, bullet, number and task lists (nested), fenced and indented
  *  code, block quotes, GFM tables and rules; inline code, bold, italic, strikethrough, links, autolinks and images.
  *  Never throws. */
-export function parseMarkdown(source: string): MarkdownDoc {
+export function parseMarkdown(source: string, opts: MarkdownParseOptions = {}): MarkdownDoc {
   const text = String(source ?? '');
   if (text.length > MARKDOWN_MAX) return { plain: true, text };
   const lines = text.replace(/\r\n?/g, '\n').split('\n');
-  return { plain: false, blocks: parseBlocks(lines, 0) };
+  return { plain: false, blocks: parseBlocks(lines, 0, opts) };
 }
 
 // ---------------------------------------------------------------------------------
@@ -279,7 +302,7 @@ function interrupts(lines: readonly string[], i: number): boolean {
   return isTableStart(lines, i);
 }
 
-function parseBlocks(lines: readonly string[], depth: number): MarkdownBlock[] {
+function parseBlocks(lines: readonly string[], depth: number, opts: MarkdownParseOptions): MarkdownBlock[] {
   const out: MarkdownBlock[] = [];
   let i = 0;
   while (i < lines.length) {
@@ -311,7 +334,7 @@ function parseBlocks(lines: readonly string[], depth: number): MarkdownBlock[] {
 
     const heading = atxHeading(line);
     if (heading) {
-      out.push({ type: 'heading', level: heading.level, children: parseInline(heading.text) });
+      out.push({ type: 'heading', level: heading.level, children: parseInline(heading.text, 0, opts) });
       i++;
       continue;
     }
@@ -332,13 +355,13 @@ function parseBlocks(lines: readonly string[], depth: number): MarkdownBlock[] {
         i++;
       }
       if (depth >= MAX_BLOCK_DEPTH) out.push({ type: 'paragraph', children: [{ type: 'text', text: body.join('\n') }] });
-      else out.push({ type: 'quote', children: parseBlocks(body, depth + 1) });
+      else out.push({ type: 'quote', children: parseBlocks(body, depth + 1, opts) });
       continue;
     }
 
     const li = LIST.exec(line);
     if (li) {
-      const r = parseList(lines, i, depth);
+      const r = parseList(lines, i, depth, opts);
       out.push(r.block);
       i = r.next;
       continue;
@@ -367,10 +390,10 @@ function parseBlocks(lines: readonly string[], depth: number): MarkdownBlock[] {
       while (i < lines.length && !blank(lines[i]!) && !(lines[i]!.indexOf('|') < 0 && interrupts(lines, i))) {
         if (openFence(lines[i]!) || atxHeading(lines[i]!) || QUOTE.test(lines[i]!)) break;
         const cells = splitRow(lines[i]!);
-        rows.push(head.map((_, c) => parseInline(cells[c] ?? '')));
+        rows.push(head.map((_, c) => parseInline(cells[c] ?? '', 0, opts)));
         i++;
       }
-      out.push({ type: 'table', align, head: head.map((c) => parseInline(c)), rows });
+      out.push({ type: 'table', align, head: head.map((c) => parseInline(c, 0, opts)), rows });
       continue;
     }
 
@@ -381,12 +404,12 @@ function parseBlocks(lines: readonly string[], depth: number): MarkdownBlock[] {
       para.push(lines[i]!);
       i++;
     }
-    out.push({ type: 'paragraph', children: parseInline(para.map((l) => l.replace(/^[ \t]+/, '')).join('\n')) });
+    out.push({ type: 'paragraph', children: parseInline(para.map((l) => l.replace(/^[ \t]+/, '')).join('\n'), 0, opts) });
   }
   return out;
 }
 
-function parseList(lines: readonly string[], start: number, depth: number): { block: MarkdownBlock; next: number } {
+function parseList(lines: readonly string[], start: number, depth: number, opts: MarkdownParseOptions): { block: MarkdownBlock; next: number } {
   const first = LIST.exec(lines[start]!)!;
   const ordered = /^\d/.test(first[2]!);
   const delim = first[2]!.slice(-1);
@@ -453,7 +476,7 @@ function parseList(lines: readonly string[], start: number, depth: number): { bl
     const children =
       depth >= MAX_BLOCK_DEPTH
         ? [{ type: 'paragraph' as const, children: [{ type: 'text' as const, text: body.join('\n') }] }]
-        : parseBlocks(body, depth + 1);
+        : parseBlocks(body, depth + 1, opts);
     return checked === undefined ? { children } : { checked, children };
   });
   return { block: { type: 'list', ordered, start: startNum, tight, items: parsed }, next: i };
@@ -468,7 +491,7 @@ const isSpace = (c: string | undefined) => c === undefined || /\s/.test(c);
 const isWord = (c: string | undefined) => c !== undefined && /[\p{L}\p{N}]/u.test(c);
 
 /** Parses inline Markdown. Exported for tests and for callers that render one line. */
-export function parseInline(text: string, depth = 0): MarkdownInline[] {
+export function parseInline(text: string, depth = 0, opts: MarkdownParseOptions = {}): MarkdownInline[] {
   const out: MarkdownInline[] = [];
   let buf = '';
   const flush = () => {
@@ -568,7 +591,7 @@ export function parseInline(text: string, depth = 0): MarkdownInline[] {
     if (c === '<') {
       const auto = /^<([a-zA-Z][a-zA-Z0-9+.-]{1,31}:[^\s<>]*)>/.exec(text.slice(i, i + MAX_URL));
       if (auto) {
-        const href = markdownHref(auto[1]!);
+        const href = markdownHref(auto[1]!) ?? localHref(auto[1]!, opts);
         if (href) push({ type: 'link', href, children: [{ type: 'text', text: auto[1]! }] });
         else buf += auto[0];
         i += auto[0].length;
@@ -615,11 +638,13 @@ export function parseInline(text: string, depth = 0): MarkdownInline[] {
         if (dest) {
           const label = text.slice(open + 1, close);
           const href = markdownHref(dest.url);
-          if (image) push({ type: 'image', href, alt: markdownInlineText(parseInline(label, depth + 1)) });
-          else if (href) push({ type: 'link', href, children: parseInline(label, depth + 1).map(unlink) });
+          // Images ignore `resolveHref`: only links may become same-tab `#/...` links.
+          const linkHref = image ? null : (href ?? localHref(dest.url, opts));
+          if (image) push({ type: 'image', href, alt: markdownInlineText(parseInline(label, depth + 1, opts)) });
+          else if (linkHref) push({ type: 'link', href: linkHref, children: parseInline(label, depth + 1, opts).map(unlink) });
           else {
             flush();
-            out.push(...parseInline(label, depth + 1));
+            out.push(...parseInline(label, depth + 1, opts));
           }
           i = dest.end;
           continue;
@@ -640,7 +665,7 @@ export function parseInline(text: string, depth = 0): MarkdownInline[] {
         if (n === 2 && canOpen) {
           const at = nextCloser('~~', i + 2);
           if (at !== -1 && text[at + 2] !== '~') {
-            push({ type: 'del', children: parseInline(text.slice(i + 2, at), depth + 1) });
+            push({ type: 'del', children: parseInline(text.slice(i + 2, at), depth + 1, opts) });
             i = at + 2;
             continue;
           }
@@ -655,7 +680,7 @@ export function parseInline(text: string, depth = 0): MarkdownInline[] {
           const at = nextCloser(delim, i + 3);
           if (at !== -1) {
             buf += c.repeat(n - 3);
-            push({ type: 'strong', children: [{ type: 'em', children: parseInline(text.slice(i + n, at), depth + 1) }] });
+            push({ type: 'strong', children: [{ type: 'em', children: parseInline(text.slice(i + n, at), depth + 1, opts) }] });
             i = at + 3;
             continue;
           }
@@ -665,7 +690,7 @@ export function parseInline(text: string, depth = 0): MarkdownInline[] {
           const at = nextCloser(delim, i + n);
           if (at !== -1 && at > i + n - 1) {
             buf += c.repeat(n - 2);
-            push({ type: 'strong', children: parseInline(text.slice(i + n, at), depth + 1) });
+            push({ type: 'strong', children: parseInline(text.slice(i + n, at), depth + 1, opts) });
             i = at + 2;
             continue;
           }
@@ -673,7 +698,7 @@ export function parseInline(text: string, depth = 0): MarkdownInline[] {
         if (n === 1) {
           const at = nextCloser(c, i + 1);
           if (at !== -1 && at > i + 1) {
-            push({ type: 'em', children: parseInline(text.slice(i + 1, at), depth + 1) });
+            push({ type: 'em', children: parseInline(text.slice(i + 1, at), depth + 1, opts) });
             i = at + 1;
             continue;
           }

@@ -4,6 +4,12 @@ Every release of `@nish/ui`, newest first. Versions follow semver. Before 1.0, a
 bump (0.x.0) could require apps to change code. From 1.0.0, a major means app code must change,
 a minor adds, and a patch fixes.
 
+## [3.17.0] - 2026-12-10
+
+### Added
+
+- `Markdown` `resolveHref` and `parseMarkdown(source, { resolveHref })` (also `parseInline(text, depth, { resolveHref })`; type `MarkdownParseOptions`): called only for a link or autolink URL that `markdownHref` refuses (`note:abc`). A result that starts with `#/` and has no whitespace or control character renders as a same-tab `<a href>` with no `rel`, no `target` and no host; anything else (null, another scheme, `javascript:`, a throw) keeps today's behavior, the link as its text. Images ignore it; http(s) and mailto links are unchanged. Example on https://design.nish.software/#/components/chat.
+
 ## [3.16.0] - 2026-12-08
 
 ### Added

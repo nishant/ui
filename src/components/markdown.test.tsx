@@ -175,6 +175,57 @@ describe('Markdown blocks', () => {
   });
 });
 
+describe('Markdown resolveHref', () => {
+  const note = (u: string) => (u.startsWith('note:') ? '#/notes/' + u.slice(5) : null);
+
+  it('renders a refused URL as its text without the option (unchanged)', () => {
+    const root = md('See [the plan](note:plan) and <note:x>.');
+    expect(root.querySelector('a')).toBeNull();
+    expect(root.textContent).toContain('the plan');
+  });
+
+  it('makes a #/ result a same-tab link with no rel, target or host', () => {
+    const root = md('See [the plan](note:plan) and <note:abc>.', { resolveHref: note });
+    const [a, b] = Array.from(root.querySelectorAll('a'));
+    expect(a!.getAttribute('href')).toBe('#/notes/plan');
+    expect(a!.textContent).toBe('the plan');
+    expect(a!.hasAttribute('rel')).toBe(false);
+    expect(a!.hasAttribute('target')).toBe(false);
+    expect(root.querySelector('span')).toBeNull();
+    expect(b!.getAttribute('href')).toBe('#/notes/abc');
+    expect(root.textContent).not.toContain('(');
+  });
+
+  it('renders the link as text when the result is not #/..., has whitespace or control characters, or is javascript:', () => {
+    for (const out of ['/notes/a', 'https://example.com', '#/notes/a b', '#/a\tb', '#/a\u0000', 'javascript:alert(1)', '#notes', null]) {
+      const root = md('[x](note:a)', { resolveHref: () => out });
+      expect(root.querySelector('a'), String(out)).toBeNull();
+      expect(root.textContent).toBe('x');
+    }
+    expect(md('[x](note:a)', { resolveHref: () => { throw new Error('no'); } }).querySelector('a')).toBeNull();
+  });
+
+  it('is only called for refused URLs: http links are unchanged', () => {
+    const seen: string[] = [];
+    const root = md('[docs](https://example.com/a) and [n](note:z)', { resolveHref: (u) => (seen.push(u), '#/x') });
+    expect(seen).toEqual(['note:z']);
+    const a = root.querySelector('a')!;
+    expect(a.getAttribute('rel')).toBe('noopener noreferrer nofollow');
+    expect(a.getAttribute('target')).toBe('_blank');
+  });
+
+  it('is ignored by images', () => {
+    const resolveHref = () => '#/x';
+    expect(parseMarkdown('![Local](note:a)', { resolveHref })).toEqual({
+      plain: false,
+      blocks: [{ type: 'paragraph', children: [{ type: 'image', href: null, alt: 'Local' }] }],
+    });
+    const root = md('![Local](note:a)', { resolveHref });
+    expect(root.querySelector('a')).toBeNull();
+    expect(root.textContent).toBe('Image: Local');
+  });
+});
+
 describe('Markdown contract', () => {
   it('forwards ref, merges className and passes the rest through', () => {
     const ref = createRef<HTMLDivElement>();
