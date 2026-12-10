@@ -36,7 +36,7 @@ export type { ChatAttachmentKind, ToolCallState } from './components/chat-classe
 export { Markdown } from './components/markdown';
 export type { MarkdownProps } from './components/markdown';
 export { MARKDOWN_MAX, markdownHref, parseMarkdown } from './components/markdown-parse';
-export type { MarkdownAlign, MarkdownBlock, MarkdownDoc, MarkdownInline, MarkdownListItem } from './components/markdown-parse';
+export type { MarkdownAlign, MarkdownBlock, MarkdownDoc, MarkdownInline, MarkdownListItem, MarkdownParseOptions } from './components/markdown-parse';
 // Highlighting, file tiles and the file viewer.
 export type { MarkdownCodeBlockInfo } from './components/markdown';
 export { markdownCodeFile, markdownPlainText } from './components/markdown-parse';

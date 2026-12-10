@@ -152,6 +152,9 @@ const LINES: [string, string][] = [
   ['Attachment', 'report-week-48.pdf'],
 ];
 
+/** The resolveHref example: note:<id> links open #/notes/<id> in the same tab. */
+const noteHref = (u: string) => (u.startsWith('note:') ? '#/notes/' + u.slice(5) : null);
+
 const EVERY_BLOCK = `# Heading 1
 ## Heading 2
 ### Heading 3
@@ -517,6 +520,23 @@ export const chatDoc: ComponentDoc = {
       wide: true,
       render: () => <Markdown source={EVERY_BLOCK} className="w-full max-w-2xl" />,
     },
+    {
+      id: 'markdown-resolve-href',
+      name: 'Markdown, app links',
+      note: "resolveHref={(u) => (u.startsWith('note:') ? '#/notes/' + u.slice(5) : null)} turns note:groceries into a same-tab link to #/notes/groceries, with no rel, target or host. note: is only an example scheme. A URL it returns null for (task:) stays text, and http links are unchanged.",
+      wide: true,
+      // The docs site routes on the hash too, so a click on a sample note link stays on this page.
+      render: () => (
+        <Markdown
+          onClickCapture={(e) => {
+            if ((e.target as HTMLElement).closest('a[href^="#/notes/"]')) e.preventDefault();
+          }}
+          source={'Next steps are in [the plan](note:weekly-plan), and the list is in [groceries](note:groceries).\n\nAn unknown scheme stays text: [a task](task:7). The [docs](https://example.com/docs) still open in a new tab.'}
+          resolveHref={noteHref}
+          className="w-full max-w-2xl"
+        />
+      ),
+    },
   ],
   usage: `import { AssistantTurn, ChatComposer, ChatThinking, Markdown, ToolCallGroup, UserTurn } from '@nish/ui/chat';
 
@@ -547,7 +567,7 @@ export function Thread({ turns, running, send, stop }: ThreadProps) {
     'ChatComposer: Enter sends, Shift+Enter adds a line, and Enter during IME composition never sends (canSendChat is the rule for blank, busy and disabled). While busy, Send becomes Stop. Put a model picker or attach button in tools or trailing. Uncontrolled it clears after a send; controlled, clear it in onSend.',
     'ChatAttachment is a chip for a draft or a sent attachment: kind picks the icon (image, pdf, text, ref), thumbnail replaces it, busy shows a spinner, error turns it red, onRemove adds a 44px remove button, href makes the title a link. Put draft chips in the attachments slot of ChatComposer; the app handles files, drop and paste.',
     'ChatQuestionCard: a question from the assistant with choices. An Other row with a text field is always added; Submit stays off until something is chosen and passes the labels (questionAnswers puts the Other text in place). Pass answered to show the answer read-only; an empty array reads Skipped.',
-    'Markdown renders with the package\'s own parser (parseMarkdown) into .nish-prose. Raw HTML is always text, links are kept only for http, https and mailto (markdownHref), external links get rel="noopener noreferrer nofollow" and a muted (host) after text that hides the host, and images are never loaded. Input longer than MARKDOWN_MAX (200,000 characters) renders as plain preformatted text. A partial reply (an unclosed fence or emphasis) renders without throwing.',
+    'Markdown renders with the package\'s own parser (parseMarkdown) into .nish-prose. Raw HTML is always text, links are kept only for http, https and mailto (markdownHref) plus the #/... routes resolveHref returns for a refused URL (a same-tab link with no rel or host; images ignore it), external links get rel="noopener noreferrer nofollow" and a muted (host) after text that hides the host, and images are never loaded. Input longer than MARKDOWN_MAX (200,000 characters) renders as plain preformatted text. A partial reply (an unclosed fence or emphasis) renders without throwing.',
     'ChatComposer compact: one row growing to 8 with the toolbar inside the box. Put attach, ChatVoiceButton and a ChatPickerMenu in tools and trailing.',
     'ChatPickerMenu takes groups of radio rows ({ id, label, value, options, onChange }) and a label for the pill. It is a Popover from 768px and a bottom Drawer below; it closes after a pick unless closeOnPick is false.',
     'ChatVoiceButton dictates with the browser\'s SpeechRecognition through useDictation (on-device where the browser offers processLocally, interim results, DICTATION_MAX_MS: 30 seconds at most). It only calls onText: fill the composer and let the person tap Send. It renders nothing where the API is missing; pass notice once to say where the audio goes. useSpeech reads text aloud with speechSynthesis, preferring an on-device voice, and cancels on unmount.',

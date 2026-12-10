@@ -27,7 +27,7 @@ export {
   parseMarkdown,
   parseInline,
 } from './markdown-parse';
-export type { MarkdownAlign, MarkdownBlock, MarkdownDoc, MarkdownInline, MarkdownListItem } from './markdown-parse';
+export type { MarkdownAlign, MarkdownBlock, MarkdownDoc, MarkdownInline, MarkdownListItem, MarkdownParseOptions } from './markdown-parse';
 
 export interface MarkdownProps extends Omit<ComponentPropsWithoutRef<'div'>, 'children'> {
   /** The wrapping `div class="nish-prose"`. */
@@ -41,6 +41,10 @@ export interface MarkdownProps extends Omit<ComponentPropsWithoutRef<'div'>, 'ch
    *  a block whose info string names a file), or `undefined` to keep the highlighted block. `file` is
    *  `markdownCodeFile(info)`. */
   renderCode?: (block: MarkdownCodeBlockInfo) => ReactNode | undefined;
+  /** Called only for a link URL that `markdownHref` refuses (`note:abc`). Return a `#/...` route (no whitespace or
+   *  control character) to render a same-tab link with no `rel`, `target` or host, or null to keep the link as its
+   *  text. Images ignore it. Keep it stable (`useCallback`): a new function parses the source again. */
+  resolveHref?: (url: string) => string | null;
 }
 
 /** A code block as `renderCode` sees it. */
@@ -68,13 +72,14 @@ const LINK_REL = 'noopener noreferrer nofollow';
 /** Safe Markdown for chat replies and notes, rendered into `<div class="nish-prose">` by the package's own parser.
  *  Blocks: paragraphs, ATX headings, bullet, number and task lists (nested), fenced code highlighted by
  *  `highlightCode` with a language (or file name) label and a copy button, scrolling inside itself; indented code, block quotes, GFM tables and rules. Inline: code, bold, italic, strikethrough,
- *  links and autolinks. Raw HTML is shown as text. Links are kept only for http, https and mailto; http and https
+ *  links and autolinks. Raw HTML is shown as text. Links are kept only for http, https and mailto (plus the `#/...`
+ *  routes `resolveHref` gives); http and https
  *  links get `rel="noopener noreferrer nofollow"` and a muted `(host)` after text that does not show the host.
  *  Images are never loaded: each is a link "Image: alt" to its URL. Partial input (an unclosed fence or emphasis)
  *  renders without throwing. */
-export function Markdown({ source, linkTarget = '_blank', renderCode, className, ref, ...rest }: MarkdownProps) {
+export function Markdown({ source, linkTarget = '_blank', renderCode, resolveHref, className, ref, ...rest }: MarkdownProps) {
   const strings = useStrings(CHAT_STRINGS);
-  const doc = useMemo(() => parseMarkdown(source), [source]);
+  const doc = useMemo(() => parseMarkdown(source, { resolveHref }), [source, resolveHref]);
   const ctx: Ctx = { target: linkTarget, strings, renderCode };
   return (
     <div ref={ref} className={cn('nish-prose min-w-0', className)} {...rest}>

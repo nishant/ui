@@ -300,7 +300,7 @@ More than 100 components, each with live stories, props and guidelines on the
 - **Calendar views:** WeekCalendar (an hour grid), AgendaList, MonthCalendar, in any IANA time zone
 - **Approvals:** ApprovalSheet (approve or deny one action, with a countdown), PasskeyPrompt
 - **Chat** (`nish-ui/chat`): UserTurn, AssistantTurn (with a streaming caret), AssistantMark, ChatThinking, ToolCallGroup,
-  ChatApprovalCard, ChatResultCard, ChatAttachment, ChatQuestionCard, ChatComposer and Markdown (safe: no raw HTML, no remote loads)
+  ChatApprovalCard, ChatResultCard, ChatAttachment, ChatQuestionCard, ChatComposer and Markdown (safe: no raw HTML, no remote loads; `resolveHref` turns app links such as `note:abc` into same-tab `#/...` links)
   - Highlighted code (`highlightCode`), ChatFileTile (a tile for a file) and FileViewer / FileViewerSheet (Markdown, code, text, images, PDF download)
   - ChatPickerMenu (a pill of radio groups: popover, or a bottom sheet on a phone), ChatVoiceButton (hold-to-talk dictation; `useDictation`, `useSpeech` for read aloud) and ChatStarter (the empty-chat start screen)
 - **Layout and navigation:** AppShell (bottom bar, rail and a collapsible sidebar), AppHeader,
