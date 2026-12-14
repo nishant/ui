@@ -204,7 +204,7 @@ const INTERFACES = ['DateRange', 'VirtualListHandle', 'ScrollToIndexOptions', 'T
   'KpiItem', 'DashWidget', 'DashLayout', 'DashCatalogItem', 'DashSpanSource', 'AppearancePrefs', 'ChipFilterOption',
   'ApprovalFact', 'SwipeAction', 'ToolCall', 'ChatQuestionOption', 'MarkdownCodeBlockInfo', 'HighlightToken',
   'StackedBarSeries', 'RankedBarsItem', 'CalendarItem', 'SandboxFrameDocumentOptions', 'SandboxFrameDocument', 'SpaCspOptions',
-  'ChatPickerGroup', 'ChatPickerOption', 'ChatStarterGroup', 'ChatStarterItem', 'DictationOptions', 'Dictation', 'Speech', 'MapPathPoint', 'MapPin', 'MapViewLabels',
+  'ChatPickerGroup', 'ChatPickerOption', 'ChatStarterGroup', 'ChatStarterItem', 'DictationOptions', 'Dictation', 'Speech', 'MapPathPoint', 'MapPin', 'MapOverlay', 'MapViewLabels',
 ];
 
 const fromPackage = (node) => !node.getSourceFile().fileName.includes('/node_modules/');
