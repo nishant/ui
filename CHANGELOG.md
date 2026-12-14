@@ -4,6 +4,14 @@ Every release of `@nish/ui`, newest first. Versions follow semver. Before 1.0, a
 bump (0.x.0) could require apps to change code. From 1.0.0, a major means app code must change,
 a minor adds, and a patch fixes.
 
+## [3.18.0] - 2026-12-13
+
+### Added
+
+- `MapView` on a new entry point, `nish-ui/map`: a path and labelled pins (`start`, `end`, `point`) on a MapLibre map. `styles` (light and dark style addresses), `workerUrl`, `path` (`{ lat, lon, value?, gap? }`, or null for a break; 0 to 1 colors the line, null is neutral gray), `pins`, `summary` (the accessible name and text alternative), `fallback` (while loading, without WebGL2, without the library or the style, and with nothing to plot), `height` (default 320) and `labels`. It frames the path and pins (over the antimeridian too), follows theme changes, lets one finger scroll the page, has 44px zoom and fit buttons, always shows the map credit, and gives its WebGL context back on unmount. No address is built in. Docs page at https://design.nish.software/#/components/map-view.
+- `mapPathColor(value)` (`nish-ui/map`): the CSS color the map gives a value, for a legend or a drawn fallback. Types `MapViewProps`, `MapViewLabels`, `MapPathPoint`, `MapPin` and `MapPinKind`.
+- `maplibre-gl` ^6.22.0 is a new optional peer dependency. Only `nish-ui/map` uses it, through `import()` when a map mounts. Import `maplibre-gl/dist/maplibre-gl.css` next to `MapView`, and serve MapLibre's worker file from your own origin (`worker-src 'self'`).
+
 ## [3.17.0] - 2026-12-10
 
 ### Added

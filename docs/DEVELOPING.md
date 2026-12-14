@@ -112,6 +112,7 @@ Google with `tools/fixtures/google-fake.mjs` and never touch the network.
 | `src/runtime.ts`, `src/url.ts` | The shared runtime record and `safeUrl`. |
 | `src/components/` | The React components; `*-classes.ts` are the pure helpers, `strings.ts` the strings. |
 | `src/elements/` | Custom elements (Lit); `all.ts` is the combined entry. |
+| `src/map.ts` | `nish-ui/map`: MapView. `map-view-engine.ts` is the only module that names the optional peer `maplibre-gl`; `tests/a11y/map.spec.ts` runs it for real. |
 | `src/chart.ts` | `nish-ui/chart`: chart colors and tooltip styles. |
 | `src/css/` | `base.css`, `components.css` (built to `dist/nish-components.css`), `fonts.css`. |
 | `src/server/`, `src/node/` | The Hono server kit, the Vite plugin, ESLint preset and `nish-th-check`. |

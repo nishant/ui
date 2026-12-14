@@ -54,7 +54,7 @@ test('typesVersions covers every JS subpath', () => {
 });
 
 test('bundlers are pointed at dist/esm and sideEffects stays narrow', () => {
-  for (const k of ['.', './theme', './chart', './format', './split-layout', './inbox-client', './system-canvas', './inbox', './service-tokens', './tokens']) {
+  for (const k of ['.', './theme', './chart', './format', './split-layout', './inbox-client', './system-canvas', './inbox', './map', './service-tokens', './tokens']) {
     assert.match(pkg.exports[k].import, /^\.\/dist\/esm\//, `${k} import`);
     assert.match(pkg.exports[k].default, /^\.\/dist\/esm\//, `${k} default`);
   }
@@ -149,6 +149,17 @@ test('dist/esm modules import each other with .js extensions and nothing outside
       }
     }
   })(join(root, 'dist/esm'));
+});
+
+test('only nish-ui/map reaches the optional peer maplibre-gl, and only through import()', () => {
+  const esm = join(root, 'dist/esm');
+  const files = readdirSync(esm, { recursive: true }).map((f) => String(f).split('\\').join('/')).filter((f) => f.endsWith('.js'));
+  const naming = (re) => files.filter((f) => re.test(readFileSync(join(esm, f), 'utf8')));
+  assert.deepEqual(naming(/(?:from|import)\s*["']maplibre-gl/), []);
+  assert.deepEqual(naming(/import\(\s*["']maplibre-gl/), ['components/map-view-engine.js']);
+  assert.deepEqual(naming(/["']\.\/(?:components\/)?map-view-engine\.js["']/), ['components/map-view.js']);
+  assert.deepEqual(naming(/["']\.\/(?:components\/)?map-view\.js["']/), ['map.js']);
+  assert.deepEqual(naming(/["'](?:\.\.?\/)+map\.js["']/), []);
 });
 
 test("a root export that resolves to a 'use client' module is a component or hook, or on the browser-only allow-list", () => {

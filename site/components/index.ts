@@ -109,6 +109,7 @@ import { weekCalendar } from './week-calendar';
 import { agendaList } from './agenda-list';
 import { monthCalendar } from './month-calendar';
 import { sandboxFrame } from './sandbox-frame';
+import { mapView } from './map-view';
 import { rangeBar } from './range-bar';
 import { flowSteps } from './flow-steps';
 import { stepBar } from './step-bar';
@@ -267,6 +268,7 @@ export const COMPONENT_DOCS: ComponentDoc[] = [
   agendaList,
   monthCalendar,
   sandboxFrame,
+  mapView,
   rangeBar,
   flowSteps,
   stepBar,

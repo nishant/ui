@@ -44,6 +44,7 @@ import { seriesColor, useChartTheme } from 'nish-ui/chart';
 import { THEMES } from 'nish-ui/tokens';
 import { SystemCanvas } from 'nish-ui/system-canvas';
 import { Inbox } from 'nish-ui/inbox';
+import { MapView, mapPathColor, type MapPathPoint } from 'nish-ui/map';
 import { ServiceTokensSection } from 'nish-ui/service-tokens';
 import { computeRects, type LayoutNode } from 'nish-ui/split-layout';
 import * as inbox from 'nish-ui/inbox-client';
@@ -79,11 +80,12 @@ export function App() {
   const t: ThemeName = theme;
   const layout: LayoutNode = { type: 'leaf', slot: 0 };
   const chart = useChartTheme();
+  const walk: MapPathPoint[] = [{ lat: 0, lon: 0, value: null }];
   const btn: ButtonProps = { variant: 'primary', children: 'x' };
   applyTheme();
   const off = onThemeChange(() => {});
   off();
-  void [t, layout, chart, THEMES, SystemCanvas, Inbox, ServiceTokensSection, computeRects, inbox, seriesColor(0), strings.close, pct(0.1)];
+  void [t, layout, chart, THEMES, SystemCanvas, Inbox, ServiceTokensSection, MapView, mapPathColor, walk, computeRects, inbox, seriesColor(0), strings.close, pct(0.1)];
 
   return (
     <NishProvider locale="en-US" dir="ltr" strings={{ close: 'Close' }}>
