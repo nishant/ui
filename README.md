@@ -336,7 +336,7 @@ More than 100 components, each with live stories, props and guidelines on the
   StickyActionBar, ScrollRow, Carousel, DashGrid, Tile, DashEditGrid, DashEditControls
 - **Data and display:** Table, ResponsiveTable, VirtualList, VirtualTable, TreeView, FilterBar, Stat, KpiStrip, Delta, Badge, Avatar, AvatarGroup,
   Kbd, KeyValueList, ListRow, SwipeRow (swipe a row for Done or Snooze on touch), LinkCard, Favicon, RelativeTime, CopyButton, LineChart, BarChart,
-  StackedBarChart, HeatGrid, RankedBars, Sparkline, UptimeBars, ChartLegend, RangeBar, MapView, MediaRow, ActivityFeed, Inbox, SandboxFrame (untrusted HTML such as mail, sandboxed), VisuallyHidden
+  StackedBarChart, HeatGrid, RankedBars, Sparkline, UptimeBars, ChartLegend, RangeBar, MapView, MediaRow, NowPlaying, ActivityFeed, Inbox, SandboxFrame (untrusted HTML such as mail, sandboxed), VisuallyHidden
 - **Flow and canvas:** SplitStage, WorkflowBoard, StepBar, FlowSteps, AgentNode, AnimatedList,
   TickerText, SystemCanvas
 - **Runtime:** NishProvider (strings, locale, direction, portal container), hooks such as

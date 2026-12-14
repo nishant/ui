@@ -180,6 +180,43 @@ export const PlayIcon = (p: IconProps) => (
   </Svg>
 );
 
+export const SkipBackIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <polygon points="19 20 9 12 19 4 19 20" />
+    <path d="M5 19V5" />
+  </Svg>
+);
+
+export const SkipForwardIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <polygon points="5 4 15 12 5 20 5 4" />
+    <path d="M19 5v14" />
+  </Svg>
+);
+
+export const ShuffleIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="m18 14 4 4-4 4M18 2l4 4-4 4" />
+    <path d="M2 18h1.97a4 4 0 0 0 3.3-1.7l5.45-8.6a4 4 0 0 1 3.3-1.7H22M2 6h1.97a4 4 0 0 1 3.6 2.2M22 18h-6.04a4 4 0 0 1-3.3-1.8l-.36-.45" />
+  </Svg>
+);
+
+/** `one` adds the 1 for "repeat this track". */
+export const RepeatIcon = ({ one, ...p }: IconProps & { one?: boolean }) => (
+  <Svg {...p}>
+    <path d="m17 2 4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3" />
+    {one ? <path d="M11 10h1v4" /> : null}
+  </Svg>
+);
+
+export const MusicIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M9 18V5l12-2v13" />
+    <circle cx="6" cy="18" r="3" />
+    <circle cx="18" cy="16" r="3" />
+  </Svg>
+);
+
 export const ArrowUpRightIcon = (p: IconProps) => (
   <Svg {...p}>
     <path d="M7 7h10v10M7 17 17 7" />

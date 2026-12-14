@@ -362,6 +362,7 @@ export const cases: Record<string, Case> = {
   MediaChip: () => <ui.MediaChip label="Chip" onClick={noop} />,
   MediaRow: () => <ui.MediaRow title="Row" />,
   MediaThumb: () => <ui.MediaThumb />,
+  NowPlaying: () => <ui.NowPlaying title="Song" playing positionMs={1000} durationMs={9000} onTogglePlay={noop} />,
   MenuItem: () => <ui.MenuItem>Item</ui.MenuItem>,
   MenuLabel: () => <ui.MenuLabel>Label</ui.MenuLabel>,
   MenuSeparator: () => <ui.MenuSeparator />,

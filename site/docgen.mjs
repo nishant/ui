@@ -130,6 +130,7 @@ export const COMPONENTS = [
   'MediaRow',
   'MediaChip',
   'MediaThumb',
+  'NowPlaying',
   'RadioGroup',
   'Radio',
   'Slider',

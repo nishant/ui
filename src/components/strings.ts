@@ -250,6 +250,24 @@ export interface NishStrings {
   live: string;
   /** MediaRow: offline badge. */
   offlineBadge: string;
+  /** NowPlaying: the name of the player group. */
+  player: string;
+  /** NowPlaying: the play button. */
+  playerPlay: string;
+  /** NowPlaying: the pause button. */
+  playerPause: string;
+  /** NowPlaying: the previous button. */
+  playerPrevious: string;
+  /** NowPlaying: the next button. */
+  playerNext: string;
+  /** NowPlaying: the shuffle button. */
+  playerShuffle: string;
+  /** NowPlaying: the repeat button, naming its current mode. */
+  playerRepeat: (mode: 'off' | 'all' | 'one') => string;
+  /** NowPlaying: the name of the position slider or bar. */
+  playerPosition: string;
+  /** NowPlaying: the spoken position ("1:05 of 3:20"). */
+  playerPositionOf: (position: string, duration: string) => string;
   /** FlowSteps: group label. */
   progress: string;
   /** AgentNode: spoken state word. */
@@ -789,6 +807,19 @@ export const MEDIA_STRINGS = {
   offlineBadge: 'Offline',
 } satisfies Partial<NishStrings>;
 
+/** @internal Defaults for NowPlaying. */
+export const PLAYER_STRINGS = {
+  player: 'Player',
+  playerPlay: 'Play',
+  playerPause: 'Pause',
+  playerPrevious: 'Previous',
+  playerNext: 'Next',
+  playerShuffle: 'Shuffle',
+  playerRepeat: (mode) => (mode === 'one' ? 'Repeat: this one' : mode === 'all' ? 'Repeat: all' : 'Repeat: off'),
+  playerPosition: 'Position',
+  playerPositionOf: (position, duration) => `${position} of ${duration}`,
+} satisfies Partial<NishStrings>;
+
 /** @internal Defaults for Progress, FlowSteps. */
 export const PROGRESS_STRINGS = {
   progress: 'Progress',
@@ -1072,6 +1103,7 @@ export const DEFAULT_STRINGS: NishStrings = /* @__PURE__ */ Object.assign(
   SETTINGS_STRINGS,
   SPLIT_STRINGS,
   MEDIA_STRINGS,
+  PLAYER_STRINGS,
   PROGRESS_STRINGS,
   FLOW_STRINGS,
   CANVAS_STRINGS,
@@ -1110,6 +1142,7 @@ type AllGroups =
   & typeof SETTINGS_STRINGS
   & typeof SPLIT_STRINGS
   & typeof MEDIA_STRINGS
+  & typeof PLAYER_STRINGS
   & typeof PROGRESS_STRINGS
   & typeof FLOW_STRINGS
   & typeof CANVAS_STRINGS
