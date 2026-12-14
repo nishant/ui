@@ -4,6 +4,13 @@ Every release of `@nish/ui`, newest first. Versions follow semver. Before 1.0, a
 bump (0.x.0) could require apps to change code. From 1.0.0, a major means app code must change,
 a minor adds, and a patch fixes.
 
+## [Unreleased]
+
+### Added
+
+- `NowPlaying`: what plays now. `title`, `subtitle`, `detail`, `artUrl`; `playing`, `positionMs`, `positionAt` and `durationMs`, with the position moving by itself between reads; `onTogglePlay`, `onPrevious`, `onNext`, `onSeek`, `shuffle` with `onShuffleChange`, `repeat` (`off`, `all`, `one`) with `onRepeatChange`, each control shown only when its handler is passed; `device` and `actions` slots; `disabled`; and `compact`, a one-row form for widgets. It holds no player. Types `NowPlayingProps` and `NowPlayingRepeat`. Docs page at https://design.nish.software/#/components/now-playing.
+- Provider strings `player`, `playerPlay`, `playerPause`, `playerPrevious`, `playerNext`, `playerShuffle`, `playerRepeat`, `playerPosition` and `playerPositionOf`.
+
 ## [3.19.0] - 2026-12-14
 
 ### Added

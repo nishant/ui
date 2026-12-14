@@ -93,6 +93,7 @@ import { listRow } from './list-row';
 import { swipeRow } from './swipe-row';
 import { uptimeBars } from './uptime-bars';
 import { mediaRow } from './media-row';
+import { nowPlaying } from './now-playing';
 import { splitStage } from './split-stage';
 import { linkCard } from './link-card';
 import { favicon } from './favicon';
@@ -252,6 +253,7 @@ export const COMPONENT_DOCS: ComponentDoc[] = [
   swipeRow,
   uptimeBars,
   mediaRow,
+  nowPlaying,
   splitStage,
   linkCard,
   favicon,

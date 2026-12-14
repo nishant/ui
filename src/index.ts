@@ -333,6 +333,8 @@ export type { SplitStageProps, SplitDividersProps, LayoutPresetPickerProps, Layo
 export * from './split-layout';
 export { MediaThumb, MediaRow, MediaChip } from './components/media';
 export type { MediaThumbProps, MediaRowProps, MediaChipProps, MediaThumbShape, MediaThumbSize } from './components/media';
+export { NowPlaying } from './components/now-playing';
+export type { NowPlayingProps, NowPlayingRepeat } from './components/now-playing';
 export { RadioGroup, Radio } from './components/radio-group';
 export type { RadioGroupProps, RadioProps, RadioOption } from './components/radio-group';
 export { Slider } from './components/slider';

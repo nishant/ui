@@ -375,6 +375,11 @@
       "waitFor": "[data-page]"
     },
     {
+      "name": "now-playing",
+      "url": "http://localhost:5191/#/components/now-playing",
+      "waitFor": "[data-page]"
+    },
+    {
       "name": "split-stage",
       "url": "http://localhost:5191/#/components/split-stage",
       "waitFor": "[data-page]"
