@@ -1,5 +1,7 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
+import { useState } from 'react';
+import { Button } from '../../src';
 import { MapView, mapPathColor, type MapPathPoint, type MapPin } from '../../src/map';
 import { jsx } from '../lib/jsx';
 import type { ComponentDoc } from './types';
@@ -48,6 +50,28 @@ function Sketch({ height = 320 }: { height?: number }) {
         return <line key={i} x1={q.lon} y1={-q.lat} x2={p.lon} y2={-p.lat} stroke={mapPathColor(p.value)} strokeWidth={4} strokeLinecap="round" vectorEffect="non-scaling-stroke" />;
       })}
     </svg>
+  );
+}
+
+/** Two made-up rain pictures, the same one in every tile. */
+function Rain() {
+  const [frame, setFrame] = useState(1);
+  return (
+    <div className="flex w-full flex-col gap-2">
+      <MapView
+        styles={STYLES}
+        workerUrl={workerUrl}
+        pins={[{ lat: 0.0063, lon: 0.0035, kind: 'point', label: 'Home' }]}
+        overlay={{ tiles: `map-demo/rain-${frame}.png`, attribution: 'Invented rain' }}
+        maxFitZoom={12}
+        summary={`Rain around home, picture ${frame} of 2.`}
+        fallback={note('Loading the map', 278)}
+        height={280}
+      />
+      <Button className="self-start" onClick={() => setFrame((f) => 3 - f)}>
+        Next picture
+      </Button>
+    </div>
   );
 }
 
@@ -122,6 +146,13 @@ export const mapView: ComponentDoc = {
       ),
     },
     {
+      id: 'overlay',
+      name: 'Picture tiles over the map',
+      note: 'overlay lays see-through tiles under the street names. The next picture loads unseen and then replaces the last one. maxFitZoom keeps the town around the pin in view.',
+      wide: true,
+      render: () => <Rain />,
+    },
+    {
       id: 'nothing',
       name: 'Nothing to plot',
       note: 'Without a usable point the fallback stays and MapLibre is not loaded at all.',
@@ -151,10 +182,11 @@ import { MapView, mapPathColor } from '@nish/ui/map';
     "Import maplibre-gl/dist/maplibre-gl.css yourself. Vite writes it to a .css file, so style-src 'self' is enough for it. MapView adds no style element.",
     "workerUrl must be on the page's own origin, served as JavaScript (some servers need a type for .mjs). A policy needs worker-src 'self', connect-src for the style, tiles and fonts, and img-src data: blob:. An address on another origin shows the fallback, because MapLibre would start it from a blob.",
     'No address is built in. Everything the map contacts is named in your style documents, and whoever serves the tiles can see which area is being looked at.',
+    'overlay.tiles is an address the map contacts too: the same policy entry and the same thought about who sees it apply. Say in words what the colors mean, next to the map.',
     'Keep the attribution your map data asks for in the style\'s sources. It is sanitized and always visible.',
     'summary is the accessible name and the text alternative: say what the line shows, with the numbers that matter. Color is never the only place a value is given.',
     'A browser keeps about 16 WebGL maps at once. Show one map per screen and a drawn line in lists.',
     'If the worker cannot start, the fallback stays up: the map only replaces it once the path has been drawn.',
   ],
-  api: { functions: ['mapPathColor'], interfaces: ['MapPathPoint', 'MapPin', 'MapViewLabels'] },
+  api: { functions: ['mapPathColor'], interfaces: ['MapPathPoint', 'MapPin', 'MapOverlay', 'MapViewLabels'] },
 };

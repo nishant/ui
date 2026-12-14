@@ -16,6 +16,8 @@ const fake = vi.hoisted(() => {
     layers: { id: string; type: string }[] = [{ id: 'land', type: 'background' }, { id: 'early-label', type: 'symbol' }, { id: 'road', type: 'line' }, { id: 'street-name', type: 'symbol' }, { id: 'town-name', type: 'symbol' }];
     added: { id: string; before?: string }[] = [];
     data: unknown = null;
+    /** Picture sources on the map, and the opacity of each one's layer. */
+    pictures = new Map<string, { source: Record<string, unknown>; opacity: number; before?: string }>();
     removed = 0;
     paint: [string, string, unknown][] = [];
     fits: { bounds: unknown; duration: number }[] = [];
@@ -41,17 +43,33 @@ const fake = vi.hoisted(() => {
     getStyle() {
       return { layers: this.layers };
     }
-    getSource() {
+    getSource(id: string) {
+      if (id !== 'nish-path') return this.pictures.get(id);
       return this.data ? { setData: (d: unknown) => (this.data = d) } : undefined;
     }
-    addSource(_id: string, s: { data: unknown }) {
-      this.data = s.data;
+    addSource(id: string, s: Record<string, unknown>) {
+      if (id === 'nish-path') this.data = s.data;
+      else this.pictures.set(id, { source: s, opacity: -1 });
     }
-    addLayer(l: { id: string }, before?: string) {
+    removeSource(id: string) {
+      this.pictures.delete(id);
+    }
+    removeLayer(id: string) {
+      if (!this.pictures.has(id)) throw new Error('no such layer');
+    }
+    addLayer(l: { id: string; paint?: Record<string, unknown> }, before?: string) {
+      const picture = this.pictures.get(l.id);
+      if (picture) {
+        picture.opacity = l.paint!['raster-opacity'] as number;
+        picture.before = before;
+        return;
+      }
       this.added.push({ id: l.id, before });
     }
     setPaintProperty(...a: [string, string, unknown]) {
-      this.paint.push(a);
+      const picture = this.pictures.get(a[0]);
+      if (picture) picture.opacity = a[2] as number;
+      else this.paint.push(a);
     }
     fitBounds(bounds: unknown, o: { duration: number }) {
       this.fits.push({ bounds, duration: o.duration });
@@ -59,6 +77,7 @@ const fake = vi.hoisted(() => {
     setStyle(url: string) {
       this.styles.push(url);
       this.data = null;
+      this.pictures.clear();
     }
     remove() {
       this.removed++;
@@ -297,6 +316,53 @@ describe('MapView', () => {
     expect(FakeMap.all).toHaveLength(1);
     rerender(<MapView {...base} path={[]} />);
     expect(last().removed).toBe(1);
+  });
+
+  const shownPictures = () => [...last().pictures.values()].map((p) => [(p.source.tiles as string[])[0]!.replace(/^.*\//, ''), p.opacity]);
+
+  it('lays picture tiles under the path, with a whole address and its placeholders kept', async () => {
+    await ready({ overlay: { tiles: '/rain/{z}/{x}/{y}.png', opacity: 0.5, minZoom: 3, maxZoom: 10, attribution: 'Rain Co' } });
+    const [picture] = [...last().pictures.values()];
+    expect(picture).toMatchObject({ opacity: 0.5, before: 'nish-path-casing' });
+    expect(picture!.source).toEqual({ type: 'raster', tiles: [`${location.origin}/rain/{z}/{x}/{y}.png`], tileSize: 256, minzoom: 3, maxzoom: 10, attribution: 'Rain Co' });
+  });
+
+  it('keeps the old pictures until the new ones are drawn, and skips a set nobody saw', async () => {
+    const { rerender } = await ready({ overlay: { tiles: '/1' } });
+    expect(shownPictures()).toEqual([['1', 0.6]]);
+    rerender(<MapView {...base} overlay={{ tiles: '/1' }} />); // equal: nothing to do
+    expect(last().pictures.size).toBe(1);
+    rerender(<MapView {...base} overlay={{ tiles: '/2' }} />);
+    expect(shownPictures()).toEqual([['1', 0.6], ['2', 0]]);
+    rerender(<MapView {...base} overlay={{ tiles: '/3' }} />);
+    expect(shownPictures()).toEqual([['1', 0.6], ['3', 0]]);
+    act(() => last().fire('idle'));
+    expect(shownPictures()).toEqual([['3', 0.6]]);
+    rerender(<MapView {...base} overlay={{ tiles: '/3', opacity: 4 }} />);
+    expect(shownPictures()).toEqual([['3', 1]]);
+    rerender(<MapView {...base} overlay={null} />);
+    expect(shownPictures()).toEqual([]);
+  });
+
+  it('lays the pictures again on a new style, and keeps them when a lost context comes back', async () => {
+    const { rerender } = await ready({ overlay: { tiles: '/1' } });
+    act(() => setThemeChoice('dark'));
+    expect(shownPictures()).toEqual([]);
+    act(() => last().finish());
+    expect(shownPictures()).toEqual([['1', 0.6]]);
+    act(() => last().fire('webglcontextlost'));
+    rerender(<MapView {...base} overlay={{ tiles: '/2' }} />); // while the context is away
+    act(() => last().finish()); // the same style, its sources still in it
+    act(() => last().fire('idle'));
+    expect(shownPictures()).toEqual([['2', 0.6]]);
+  });
+
+  it('opens no closer than maxFitZoom', async () => {
+    const { rerender } = await ready({ path: undefined, pins: [{ lat: 0, lon: 0, kind: 'point', label: 'Home' }], maxFitZoom: 7 });
+    expect(last().options.fitBoundsOptions).toMatchObject({ maxZoom: 7 });
+    const before = last().fits.length;
+    rerender(<MapView {...base} path={undefined} pins={[{ lat: 0, lon: 0, kind: 'point', label: 'Home' }]} maxFitZoom={9} />);
+    expect(last().fits.length).toBe(before + 1);
   });
 
   it('removes the map once on unmount, makes none after an unmount while loading, and one under StrictMode', async () => {

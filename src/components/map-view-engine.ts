@@ -15,8 +15,39 @@ const SOURCE = 'nish-path';
 const CASING = 'nish-path-casing';
 const LINE = 'nish-path-line';
 const DOT = 'nish-path-dot';
+/** Source and layer ids of the picture tiles; a number follows, because two are on the map while one replaces the other. */
+const OVERLAY = 'nish-overlay-';
 /** One place, or a very short path, stops here instead of at the closest zoom. */
 const FIT_MAX_ZOOM = 15;
+
+/** See-through picture tiles over the map and under the path and the street names. */
+export interface MapOverlay {
+  /** Address of the tiles with {z}, {x} and {y} in it. A new address swaps the pictures without moving the map. */
+  tiles: string;
+  /** 0 to 1. Default 0.6. */
+  opacity?: number;
+  /** The closest-out zoom that has tiles. Default 0. */
+  minZoom?: number;
+  /** The closest-in zoom that has tiles; nearer, they are enlarged. Default 22. */
+  maxZoom?: number;
+  /** A tile's width in pixels. Default 256. */
+  tileSize?: number;
+  /** Credit added to the map's credit line. MapLibre reads it as sanitized HTML. */
+  attribution?: string;
+}
+
+/** The whole address, with its {z}, {x} and {y} left alone: MapLibre takes no relative ones. */
+const tileAddress = (url: string): string => {
+  try {
+    return new URL(url, document.baseURI).href.replace(/%7B/gi, '{').replace(/%7D/gi, '}');
+  } catch {
+    return url;
+  }
+};
+const overlayOpacity = (v: MapOverlay): number => Math.min(1, Math.max(0, v.opacity ?? 0.6));
+/** The same pictures: only the opacity may differ. */
+const samePictures = (a: MapOverlay, b: MapOverlay): boolean =>
+  a.tiles === b.tiles && a.minZoom === b.minZoom && a.maxZoom === b.maxZoom && a.tileSize === b.tileSize && a.attribution === b.attribution;
 
 export type MapEngineState = 'loading' | 'ready' | 'failed';
 
@@ -27,6 +58,9 @@ export interface MapEngineOptions {
   workerUrl: string;
   path: MapPath | undefined;
   pins: readonly MapPin[] | undefined;
+  overlay: MapOverlay | null | undefined;
+  /** The closest the map goes by itself. */
+  maxFitZoom: number | undefined;
   /** MapLibre's own words, by its locale keys. */
   locale: Record<string, string>;
   onState: (state: MapEngineState) => void;
@@ -34,6 +68,8 @@ export interface MapEngineOptions {
 
 export interface MapEngine {
   update: (path: MapPath | undefined, pins: readonly MapPin[] | undefined) => void;
+  overlay: (next: MapOverlay | null | undefined) => void;
+  maxFitZoom: (zoom: number | undefined) => void;
   zoomIn: () => void;
   zoomOut: () => void;
   fit: () => void;
@@ -57,7 +93,10 @@ const isLight = (el: HTMLElement): boolean => el.closest('[data-scheme]')?.getAt
  *  and on destroy(), which is safe at any moment, the load included. */
 export function createMapEngine(o: MapEngineOptions): MapEngine {
   const { container } = o;
-  let { path, pins } = o;
+  let { path, pins, overlay, maxFitZoom } = o;
+  let overlayIds: string[] = []; // oldest first; more than one only while the newest is still loading
+  let overlayCount = 0;
+  let laid: MapOverlay | null | undefined; // what overlayIds show or are loading
   let plot: MapPlot = mapPlot(path, pins);
   let lib: Lib | null = null;
   let map: MapLibre.Map | null = null;
@@ -77,6 +116,7 @@ export function createMapEngine(o: MapEngineOptions): MapEngine {
     shown = false;
     const old = map;
     map = null;
+    overlayIds = [];
     for (const m of markers) m.remove();
     markers = [];
     old?.remove(); // releases the WebGL context at once
@@ -90,7 +130,7 @@ export function createMapEngine(o: MapEngineOptions): MapEngine {
     o.onState('failed');
   };
 
-  const fitOptions = () => ({ padding: mapFitPadding(container.clientWidth, container.clientHeight), maxZoom: FIT_MAX_ZOOM });
+  const fitOptions = () => ({ padding: mapFitPadding(container.clientWidth, container.clientHeight), maxZoom: maxFitZoom ?? FIT_MAX_ZOOM });
   const fit = (animate: boolean) => {
     if (map && plot.bounds) map.fitBounds(plot.bounds, { ...fitOptions(), linear: true, duration: animate ? 300 : 0 });
   };
@@ -122,6 +162,45 @@ export function createMapEngine(o: MapEngineOptions): MapEngine {
     map.setPaintProperty(LINE, 'line-color', line);
     map.setPaintProperty(DOT, 'circle-color', line);
     map.setPaintProperty(DOT, 'circle-stroke-color', edge);
+  };
+
+  const dropOverlays = (keep: number) => {
+    for (const id of overlayIds.splice(0, overlayIds.length - keep)) {
+      map?.removeLayer(id);
+      map?.removeSource(id);
+    }
+  };
+
+  /** Puts the pictures on the map. With others already there the new ones load unseen, and `settleOverlay` swaps them. */
+  const layOverlay = () => {
+    if (!map || !styleReady) return;
+    laid = overlay;
+    if (!overlay) return dropOverlays(0);
+    // A third set while the second still loads: the second was never seen, so it goes and the first stays up.
+    if (overlayIds.length > 1) {
+      const unseen = overlayIds.pop()!;
+      map.removeLayer(unseen);
+      map.removeSource(unseen);
+    }
+    const id = `${OVERLAY}${++overlayCount}`;
+    const { tiles, minZoom, maxZoom, tileSize, attribution } = overlay;
+    map.addSource(id, {
+      type: 'raster',
+      tiles: [tileAddress(tiles)],
+      tileSize: tileSize ?? 256,
+      ...(minZoom !== undefined && { minzoom: minZoom }),
+      ...(maxZoom !== undefined && { maxzoom: maxZoom }),
+      ...(attribution && { attribution }),
+    });
+    map.addLayer({ id, type: 'raster', source: id, paint: { 'raster-opacity': overlayIds.length ? 0 : overlayOpacity(overlay), 'raster-fade-duration': 0 } }, CASING);
+    overlayIds.push(id);
+  };
+
+  /** The map has drawn everything it will, missing tiles included: the newest pictures take over. */
+  const settleOverlay = () => {
+    if (!map || !styleReady || !overlay || overlayIds.length < 2) return;
+    map.setPaintProperty(overlayIds[overlayIds.length - 1]!, 'raster-opacity', overlayOpacity(overlay));
+    dropOverlays(1);
   };
 
   /** Adds the path to a style that has just loaded. A style restored after a lost context already has it. */
@@ -182,13 +261,20 @@ export function createMapEngine(o: MapEngineOptions): MapEngine {
     m.keyboard.disableRotation();
     m.on('style.load', () => {
       styleReady = true;
+      // A style restored after a lost context still has the pictures; a new style has none of them.
+      const kept = map?.getSource(SOURCE) !== undefined;
       draw();
+      if (!kept) overlayIds = [];
+      if (!kept || laid !== overlay) layOverlay();
     });
     m.on('sourcedata', (e) => {
       // Our own source is cut up in the worker, so this also says the worker runs. Tiles may still be on their way.
       if (shown || !styleReady || e.sourceId !== SOURCE || !e.isSourceLoaded) return;
       shown = true;
       o.onState('ready');
+    });
+    m.on('idle', () => {
+      if (map === m) settleOverlay();
     });
     m.on('error', () => {
       // Before the style is in, an error is the style's own. After it, a missing tile only leaves a blank square.
@@ -268,6 +354,21 @@ export function createMapEngine(o: MapEngineOptions): MapEngine {
       if (styleReady && path2) map.getSource<MapLibre.GeoJSONSource>(SOURCE)?.setData(plot.data);
       pin();
       if (!touched && String(plot.bounds) !== was) fit(false);
+    },
+    overlay(next) {
+      const was = overlay;
+      overlay = next;
+      if (was && next && samePictures(was, next)) {
+        // Unseen pictures stay unseen: settleOverlay gives them the new opacity.
+        if (map && styleReady && overlayIds[0] && overlayOpacity(was) !== overlayOpacity(next)) map.setPaintProperty(overlayIds[0], 'raster-opacity', overlayOpacity(next));
+        return;
+      }
+      if (was || next) layOverlay();
+    },
+    maxFitZoom(zoom) {
+      if (zoom === maxFitZoom) return;
+      maxFitZoom = zoom;
+      if (!touched) fit(false);
     },
     zoomIn() {
       touched = true;

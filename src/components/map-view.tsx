@@ -2,13 +2,14 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode, type Ref } from 'react';
 import { cn } from '../cn';
 import { MinusIcon, PlusIcon, Maximize2Icon } from './icons';
-import { createMapEngine, type MapEngine, type MapEngineState } from './map-view-engine';
+import { createMapEngine, type MapEngine, type MapEngineState, type MapOverlay } from './map-view-engine';
 import { hasMapPlot, type MapPathPoint, type MapPin } from './map-view-classes';
 import { useLatest } from './latest';
 import { IconButton } from './primitives';
 import { useStrings } from './provider';
 import { CANVAS_STRINGS } from './strings';
 
+export type { MapOverlay } from './map-view-engine';
 export { mapPathColor, type MapPathPoint, type MapPin, type MapPinKind } from './map-view-classes';
 
 /** The map's own words. The zoom and fit buttons use `zoomIn`, `zoomOut` and `fitToScreen` from NishProvider. */
@@ -36,6 +37,12 @@ export interface MapViewProps extends Omit<HTMLAttributes<HTMLDivElement>, 'chil
   path?: readonly (MapPathPoint | null)[];
   /** Labelled places. Their labels always show, so keep them few and short. */
   pins?: readonly MapPin[];
+  /** See-through picture tiles, such as rain, over the map and under the path and the street names. A new `tiles`
+   *  address loads unseen and then replaces the old pictures, so stepping through frames does not blink. Tiles that
+   *  do not load leave the plain map. */
+  overlay?: MapOverlay | null;
+  /** The closest zoom the map opens at by itself, 0 to 22. It decides how much shows around one pin. Default 15. */
+  maxFitZoom?: number;
   /** What the map shows, in words: its accessible name and its text alternative. */
   summary: string;
   /** Shown while the map loads, when it cannot (no WebGL2, no maplibre-gl, no style), and when there is nothing to
@@ -54,26 +61,28 @@ export interface MapViewProps extends Omit<HTMLAttributes<HTMLDivElement>, 'chil
  * the path and pins, follows theme changes, and gives its WebGL context back on unmount. One finger scrolls the
  * page and two move the map. Needs the optional peer `maplibre-gl`, its stylesheet and a same-origin `workerUrl`.
  */
-export function MapView({ styles, workerUrl, path, pins, summary, fallback, height = 320, labels, className, style, ref, ...rest }: MapViewProps) {
+export function MapView({ styles, workerUrl, path, pins, overlay, maxFitZoom, summary, fallback, height = 320, labels, className, style, ref, ...rest }: MapViewProps) {
   const t = useStrings(CANVAS_STRINGS);
   const nameId = useId();
   const container = useRef<HTMLDivElement>(null);
   const engine = useRef<MapEngine | null>(null);
   const [state, setState] = useState<MapEngineState>('loading');
-  const input = useLatest({ path, pins, labels });
+  const input = useLatest({ path, pins, overlay, maxFitZoom, labels });
   const { light, dark } = styles;
   const plotted = hasMapPlot(path, pins);
 
   useEffect(() => {
     const el = container.current;
     if (!el || !plotted) return;
-    const { path: p, pins: k, labels: l } = input.current;
+    const { path: p, pins: k, overlay: v, maxFitZoom: z, labels: l } = input.current;
     const own = createMapEngine({
       container: el,
       styles: { light, dark },
       workerUrl,
       path: p,
       pins: k,
+      overlay: v,
+      maxFitZoom: z,
       locale: {
         'Map.Title': l?.map ?? 'Map. Arrow keys move it, plus and minus zoom.',
         'CooperativeGesturesHandler.MobileHelpText': l?.twoFingers ?? 'Use two fingers to move the map',
@@ -93,6 +102,12 @@ export function MapView({ styles, workerUrl, path, pins, summary, fallback, heig
   useEffect(() => {
     engine.current?.update(path, pins);
   }, [path, pins]);
+  useEffect(() => {
+    engine.current?.overlay(overlay);
+  }, [overlay]);
+  useEffect(() => {
+    engine.current?.maxFitZoom(maxFitZoom);
+  }, [maxFitZoom]);
 
   const ready = plotted && state === 'ready';
   const size: CSSProperties = ready ? { height, ...style } : { minHeight: height, ...style };
