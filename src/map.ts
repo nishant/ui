@@ -3,4 +3,4 @@
 export { MapView } from './components/map-view';
 export type { MapViewProps, MapViewLabels } from './components/map-view';
 export { mapPathColor } from './components/map-view-classes';
-export type { MapPathPoint, MapPin, MapPinKind } from './components/map-view-classes';
+export type { MapOverlay, MapPathPoint, MapPin, MapPinKind } from './components/map-view-classes';

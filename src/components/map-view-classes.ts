@@ -15,6 +15,22 @@ export interface MapPathPoint {
 
 export type MapPinKind = 'start' | 'end' | 'point';
 
+/** See-through picture tiles over the map and under the path and the street names. */
+export interface MapOverlay {
+  /** Address of the tiles with {z}, {x} and {y} in it. A new address swaps the pictures without moving the map. */
+  tiles: string;
+  /** 0 to 1. Default 0.6. */
+  opacity?: number;
+  /** The closest-out zoom that has tiles. Default 0. */
+  minZoom?: number;
+  /** The closest-in zoom that has tiles; nearer, they are enlarged. Default 22. */
+  maxZoom?: number;
+  /** A tile's width in pixels. Default 256. */
+  tileSize?: number;
+  /** Credit added to the map's credit line. MapLibre reads it as sanitized HTML. */
+  attribution?: string;
+}
+
 /** A labelled place on the map. */
 export interface MapPin {
   /** Latitude in degrees. */

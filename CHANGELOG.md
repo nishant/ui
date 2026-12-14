@@ -4,6 +4,13 @@ Every release of `@nish/ui`, newest first. Versions follow semver. Before 1.0, a
 bump (0.x.0) could require apps to change code. From 1.0.0, a major means app code must change,
 a minor adds, and a patch fixes.
 
+## [3.19.0] - 2026-12-14
+
+### Added
+
+- `MapView` `overlay` (`nish-ui/map`, type `MapOverlay`: `{ tiles, opacity?, minZoom?, maxZoom?, tileSize?, attribution? }`): see-through picture tiles, such as rain, over the map and under the path and the street names. A new `tiles` address loads unseen and then replaces the old pictures, so stepping through frames does not blink; tiles that do not load leave the plain map. Example on https://design.nish.software/#/components/map-view.
+- `MapView` `maxFitZoom` (0 to 22, default 15): the closest zoom the map opens at by itself, so a single pin can be shown with the area around it.
+
 ## [3.18.0] - 2026-12-13
 
 ### Added
