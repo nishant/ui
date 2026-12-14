@@ -2,15 +2,14 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode, type Ref } from 'react';
 import { cn } from '../cn';
 import { MinusIcon, PlusIcon, Maximize2Icon } from './icons';
-import { createMapEngine, type MapEngine, type MapEngineState, type MapOverlay } from './map-view-engine';
-import { hasMapPlot, type MapPathPoint, type MapPin } from './map-view-classes';
+import { createMapEngine, type MapEngine, type MapEngineState } from './map-view-engine';
+import { hasMapPlot, type MapOverlay, type MapPathPoint, type MapPin } from './map-view-classes';
 import { useLatest } from './latest';
 import { IconButton } from './primitives';
 import { useStrings } from './provider';
 import { CANVAS_STRINGS } from './strings';
 
-export type { MapOverlay } from './map-view-engine';
-export { mapPathColor, type MapPathPoint, type MapPin, type MapPinKind } from './map-view-classes';
+export { mapPathColor, type MapOverlay, type MapPathPoint, type MapPin, type MapPinKind } from './map-view-classes';
 
 /** The map's own words. The zoom and fit buttons use `zoomIn`, `zoomOut` and `fitToScreen` from NishProvider. */
 export interface MapViewLabels {
