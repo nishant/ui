@@ -178,6 +178,7 @@ export const COMPONENTS = [
   'ChatVoiceButton',
   'ChatStarter',
   'TaskRow',
+  'MapView',
 ];
 const FUNCTIONS = [
   'toast', 'setDefaultLocale', 'getDefaultLocale', 'dismissToast', 'useToast', 'useTheme', 'mountThemeToggle',
@@ -194,7 +195,7 @@ const FUNCTIONS = [
   'approvalCountdown', 'approvalSide', 'approvalState',
   'toolCallTotals', 'chatSecondsText', 'approvalMinutesLeft', 'canSendChat', 'questionAnswers', 'parseMarkdown', 'markdownHref',
   'highlightCode', 'markdownCodeFile', 'markdownPlainText', 'fileKindOf',
-  'sandboxFrameDocument',
+  'sandboxFrameDocument', 'mapPathColor',
   'zonedTime', 'zonedDate', 'calendarItemDays',
   'useDictation', 'useSpeech', 'pickSpeechVoice', 'pickerMoveIndex', 'turnActionsRevealClass', 'formatElapsed', 'taskStateTone',
 ];
@@ -203,13 +204,13 @@ const INTERFACES = ['DateRange', 'VirtualListHandle', 'ScrollToIndexOptions', 'T
   'KpiItem', 'DashWidget', 'DashLayout', 'DashCatalogItem', 'DashSpanSource', 'AppearancePrefs', 'ChipFilterOption',
   'ApprovalFact', 'SwipeAction', 'ToolCall', 'ChatQuestionOption', 'MarkdownCodeBlockInfo', 'HighlightToken',
   'StackedBarSeries', 'RankedBarsItem', 'CalendarItem', 'SandboxFrameDocumentOptions', 'SandboxFrameDocument', 'SpaCspOptions',
-  'ChatPickerGroup', 'ChatPickerOption', 'ChatStarterGroup', 'ChatStarterItem', 'DictationOptions', 'Dictation', 'Speech',
+  'ChatPickerGroup', 'ChatPickerOption', 'ChatStarterGroup', 'ChatStarterItem', 'DictationOptions', 'Dictation', 'Speech', 'MapPathPoint', 'MapPin', 'MapViewLabels',
 ];
 
 const fromPackage = (node) => !node.getSourceFile().fileName.includes('/node_modules/');
 
 export function docgen(root) {
-  const entries = [join(root, 'src/index.ts'), join(root, 'src/inbox.ts'), join(root, 'src/chat.ts'), join(root, 'src/service-tokens.ts'), join(root, 'src/system-canvas.ts'), join(root, 'src/chart.ts'), join(root, 'src/format.ts'), join(root, 'src/node/vite.ts'), join(root, 'src/server/index.ts')];
+  const entries = [join(root, 'src/index.ts'), join(root, 'src/inbox.ts'), join(root, 'src/chat.ts'), join(root, 'src/map.ts'), join(root, 'src/service-tokens.ts'), join(root, 'src/system-canvas.ts'), join(root, 'src/chart.ts'), join(root, 'src/format.ts'), join(root, 'src/node/vite.ts'), join(root, 'src/server/index.ts')];
   const program = ts.createProgram(entries, {
     target: ts.ScriptTarget.ES2022,
     module: ts.ModuleKind.ESNext,

@@ -185,6 +185,33 @@ Words the elements print come from `configureStrings({ ... })`, exported by ever
 Most component pages on the docs site have an HTML tab with the markup, running live. More in
 [Static sites](https://design.nish.software/#/static-sites).
 
+### Maps
+
+`MapView` (`nish-ui/map`) draws a path and labelled pins on a MapLibre map. `maplibre-gl` (6.22 or
+later) is an optional peer, fetched when a map mounts; no other entry point uses it.
+
+```bash
+npm install maplibre-gl
+```
+
+```tsx
+import 'maplibre-gl/dist/maplibre-gl.css';
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'; // Vite
+import { MapView } from 'nish-ui/map';
+
+<MapView
+  styles={{ light: '/map/light.json', dark: '/map/dark.json' }} // your MapLibre styles
+  workerUrl={workerUrl}
+  path={[{ lat: 0.002, lon: -0.03, value: 0.2 }, { lat: 0.004, lon: -0.02, value: 0.9 }]}
+  summary="A short walk, faster at the end."
+  fallback={<p>The walk, without a map.</p>}
+/>
+```
+
+The worker file must come from your own origin, so a strict policy needs only
+`worker-src 'self'`, plus `connect-src` for your map data and `img-src data: blob:`.
+Details: [MapView](https://design.nish.software/#/components/map-view).
+
 ## Theming
 
 Seven themes: `dark` (the default), `light`, and the presets `slate`, `terminal`, `mocha`,
@@ -309,7 +336,7 @@ More than 100 components, each with live stories, props and guidelines on the
   StickyActionBar, ScrollRow, Carousel, DashGrid, Tile, DashEditGrid, DashEditControls
 - **Data and display:** Table, ResponsiveTable, VirtualList, VirtualTable, TreeView, FilterBar, Stat, KpiStrip, Delta, Badge, Avatar, AvatarGroup,
   Kbd, KeyValueList, ListRow, SwipeRow (swipe a row for Done or Snooze on touch), LinkCard, Favicon, RelativeTime, CopyButton, LineChart, BarChart,
-  StackedBarChart, HeatGrid, RankedBars, Sparkline, UptimeBars, ChartLegend, RangeBar, MediaRow, ActivityFeed, Inbox, SandboxFrame (untrusted HTML such as mail, sandboxed), VisuallyHidden
+  StackedBarChart, HeatGrid, RankedBars, Sparkline, UptimeBars, ChartLegend, RangeBar, MapView, MediaRow, ActivityFeed, Inbox, SandboxFrame (untrusted HTML such as mail, sandboxed), VisuallyHidden
 - **Flow and canvas:** SplitStage, WorkflowBoard, StepBar, FlowSteps, AgentNode, AnimatedList,
   TickerText, SystemCanvas
 - **Runtime:** NishProvider (strings, locale, direction, portal container), hooks such as
@@ -337,6 +364,7 @@ Entry points:
 | `nish-ui/system-canvas` | The node-and-edge canvas component (fleet-only) |
 | `nish-ui/inbox` | The inbox list (fleet-only) |
 | `nish-ui/chat` | The chat kit: turns, tool calls, composer, Markdown |
+| `nish-ui/map` | MapView: a path and pins on a MapLibre map |
 | `nish-ui/service-tokens` | Service token settings (fleet-only) |
 | `nish-ui/split-layout` | Split-pane layout math, React-free |
 | `nish-ui/elements` | Custom elements; also `/forms`, `/data`, `/charts`, `/all` |

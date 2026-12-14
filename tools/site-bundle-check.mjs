@@ -75,9 +75,12 @@ const line = (r) => r.map((c, i) => (i === 0 ? c.padEnd(widths[i]) : c.padStart(
 console.log(line(head));
 for (const r of rows) console.log(line(r));
 
-// The biggest single chunk (raw bytes are not in the stats, so this reads the built file).
+// The biggest single chunk (raw bytes are not in the stats, so this reads the built file). maplibre-gl is one
+// 1.1 MB module that cannot be split; only the MapView page fetches it, when a map mounts.
+const WHOLE_LIBRARY = /^node_modules\/maplibre-gl\//;
 let biggest = { name: '', size: 0 };
-for (const name of Object.keys(stats.chunks)) {
+for (const [name, chunk] of Object.entries(stats.chunks)) {
+  if (WHOLE_LIBRARY.test(chunk.facade ?? '')) continue;
   const f = join(root, 'site-dist', name);
   if (!existsSync(f)) continue;
   const size = readFileSync(f).length;

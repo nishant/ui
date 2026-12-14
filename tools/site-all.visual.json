@@ -670,6 +670,12 @@
       "waitFor": "[data-page]"
     },
     {
+      "name": "map-view",
+      "url": "http://localhost:5191/#/components/map-view",
+      "waitFor": "[data-page] [data-state='ready']",
+      "settle": 1500
+    },
+    {
       "name": "week-calendar",
       "url": "http://localhost:5191/#/components/week-calendar",
       "waitFor": "[data-page]"

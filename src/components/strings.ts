@@ -810,7 +810,7 @@ export const FLOW_STRINGS = {
   noActivity: 'No activity yet',
 } satisfies Partial<NishStrings>;
 
-/** @internal Defaults for SystemCanvas and its legend. */
+/** @internal Defaults for SystemCanvas and its legend, and MapView's buttons. */
 export const CANVAS_STRINGS = {
   systemMap: 'System map',
   zoomOut: 'Zoom out',

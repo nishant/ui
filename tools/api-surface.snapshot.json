@@ -400,6 +400,10 @@
       "useDictation",
       "useSpeech"
     ],
+    "./map": [
+      "MapView",
+      "mapPathColor"
+    ],
     "./service-tokens": [
       "ServiceTokensSection",
       "useServiceTokens"
