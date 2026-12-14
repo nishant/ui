@@ -90,6 +90,14 @@ test.describe('right-to-left arrow keys', () => {
     await page.keyboard.press('Enter');
     await expect(divider).toHaveAttribute('aria-valuenow', '50');
 
+    // The panes take a frame to follow the value (base.css keeps a tiny transition under reduced motion), and a press
+    // at the old place misses the divider.
+    const off = () => page.evaluate(() => {
+      const mid = (el: Element) => { const r = el.getBoundingClientRect(); return r.x + r.width / 2; };
+      const split = document.querySelector('#hsp')!;
+      return Math.abs(mid(split) - mid(split.querySelector('.nish-split-divider')!));
+    });
+    await expect.poll(off).toBeLessThan(1);
     const box = (await divider.boundingBox())!;
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
