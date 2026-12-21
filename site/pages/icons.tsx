@@ -4,6 +4,7 @@ import {
   BellIcon,
   Button,
   CalendarIcon,
+  CarIcon,
   Card,
   CheckCircleIcon,
   CheckIcon,
@@ -24,6 +25,7 @@ import {
   RotateIcon,
   SettingsIcon,
   SunIcon,
+  TimerIcon,
   XIcon,
 } from '../../src';
 import { CodeBlock } from '../lib/code';
@@ -54,6 +56,8 @@ const UI_ICONS: { name: string; Icon: IconComponent }[] = [
   { name: 'CalendarIcon', Icon: CalendarIcon },
   { name: 'PauseIcon', Icon: PauseIcon },
   { name: 'PlayIcon', Icon: PlayIcon },
+  { name: 'TimerIcon', Icon: TimerIcon },
+  { name: 'CarIcon', Icon: CarIcon },
 ];
 
 const SIZES = [

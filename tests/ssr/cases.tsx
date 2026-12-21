@@ -205,6 +205,9 @@ export const cases: Record<string, Case> = {
   CalendarIcon: () => <ui.CalendarIcon />,
   PauseIcon: () => <ui.PauseIcon />,
   PlayIcon: () => <ui.PlayIcon />,
+  TimerIcon: () => <ui.TimerIcon />,
+  CarIcon: () => <ui.CarIcon />,
+  CalendarMark: () => <ui.CalendarMark mark={{ label: 'Overlaps' }} />,
   Checkbox: () => <ui.Checkbox label="Agree" defaultChecked />,
   Chip: () => <ui.Chip>chip</ui.Chip>,
   ChipFilter: () => (

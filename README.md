@@ -324,7 +324,7 @@ More than 100 components, each with live stories, props and guidelines on the
   CommandPalette, Portal
 - **Settings:** SettingsSection, SettingRow, AppearanceFields, ServiceTokensSection (list and revoke service
   tokens)
-- **Calendar views:** WeekCalendar (an hour grid), AgendaList, MonthCalendar, in any IANA time zone
+- **Calendar views:** WeekCalendar (an hour grid), AgendaList, MonthCalendar, CalendarMark, in any IANA time zone
 - **Approvals:** ApprovalSheet (approve or deny one action, with a countdown), PasskeyPrompt
 - **Chat** (`nish-ui/chat`): UserTurn, AssistantTurn (with a streaming caret), AssistantMark, ChatThinking, ToolCallGroup,
   ChatApprovalCard, ChatResultCard, ChatAttachment, ChatQuestionCard, ChatComposer and Markdown (safe: no raw HTML, no remote loads; `resolveHref` turns app links such as `note:abc` into same-tab `#/...` links)

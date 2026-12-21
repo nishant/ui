@@ -30,6 +30,47 @@ export interface CalendarItem {
   status?: CalendarItemStatus;
   /** One plain-text line under the title (a place, a calendar name). Never HTML. */
   meta?: string;
+  /** Chips with an icon that lead the item: icon and word in the agenda, icon only in the grid and month views (the word
+   *  still goes to screen readers). At most 3 are drawn. */
+  marks?: CalendarItemMark[];
+  /** Draws the block with diagonal stripes in its tone: time that is planned but is not an event (a drive, a buffer). */
+  hatched?: boolean;
+}
+
+/** The icon a calendar mark draws: alert (a warning triangle), timer, clock, car or info. */
+export type CalendarMarkIcon = 'alert' | 'timer' | 'clock' | 'car' | 'info';
+
+/** A mark's tone: the matching Badge tone, its color on its own soft tint. */
+export type CalendarMarkTone = 'warn' | 'loss' | 'info' | 'accent' | 'neutral';
+
+/** A short flag on a calendar item ("Overlaps", "Tight"): a chip with an icon and a word. */
+export interface CalendarItemMark {
+  /** One or two words. Shown in the chip where it fits and always read to screen readers. Plain text. */
+  label: string;
+  /** Default 'alert'. */
+  icon?: CalendarMarkIcon;
+  /** Default 'warn'. */
+  tone?: CalendarMarkTone;
+}
+
+/** The most marks an item draws. */
+export const CALENDAR_MAX_MARKS = 3;
+
+/** The marks an item draws: at most CALENDAR_MAX_MARKS, blank labels dropped. */
+export function calendarMarks(item: Pick<CalendarItem, 'marks'>): CalendarItemMark[] {
+  const out: CalendarItemMark[] = [];
+  for (const m of item.marks ?? []) {
+    if (out.length >= CALENDAR_MAX_MARKS) break;
+    if (m && typeof m.label === 'string' && m.label.trim() !== '') out.push(m);
+  }
+  return out;
+}
+
+/** The CSS background of a hatched block: 45-degree stripes of a color at `strong`% and `weak`% over the surface. */
+export function calendarHatch(color: string, strong = 30, weak = 8): string {
+  const a = `color-mix(in srgb, ${color} ${strong}%, var(--nish-surface))`;
+  const b = `color-mix(in srgb, ${color} ${weak}%, var(--nish-surface))`;
+  return `repeating-linear-gradient(135deg, ${a} 0 5px, ${b} 5px 10px)`;
 }
 
 const MINUTE = 60_000;

@@ -3,7 +3,8 @@ import { useMemo, useRef, useState, type ComponentPropsWithoutRef, type Keyboard
 import { cn } from '../cn';
 import { getDefaultLocale } from '../format';
 import { addDays, calendarKeyTarget, firstOfMonth, fullDate, monthOf, monthTitle, parseMonth, resolveLocale, shiftMonth, startOfWeek, weekStartFor, weekdayNames, type WeekDay } from './calendar-classes';
-import { calendarDays, calendarItemDays, calendarToneColor, formatCalendarDay, isAllDayLike, zonedDate, type CalendarItem } from './calendar-items';
+import { CalendarMark } from './calendar-mark';
+import { calendarDays, calendarHatch, calendarItemDays, calendarMarks, calendarToneColor, formatCalendarDay, isAllDayLike, zonedDate, type CalendarItem } from './calendar-items';
 import { useCalendarNow } from './calendar-now';
 import { isRtl, useIsoLayoutEffect } from './client';
 import { mergeRefs } from './data-classes';
@@ -240,15 +241,29 @@ export function MonthCalendar({
                 const cls = cn(
                   'flex min-w-0 items-center gap-1 rounded px-1 text-start text-2xs leading-none text-th-hi',
                   tentative ? 'border border-dashed' : '',
+                  it.hatched && !tentative && 'border border-solid',
                   declined && 'text-th-hi2 line-through',
                 );
-                const style = tentative ? { borderColor: color } : { background: `color-mix(in srgb, ${color} ${declined ? 8 : 22}%, var(--nish-surface))` };
-                const body = <span className="truncate">{it.title}</span>;
+                const style = tentative
+                  ? { borderColor: color }
+                  : it.hatched
+                    ? { borderColor: color, background: calendarHatch(color, declined ? 12 : 30, declined ? 4 : 8) }
+                    : { background: `color-mix(in srgb, ${color} ${declined ? 8 : 22}%, var(--nish-surface))` };
+                const marks = calendarMarks(it);
+                const body = (
+                  <>
+                    {marks.map((mk, j) => (
+                      <CalendarMark key={j} mark={mk} compact />
+                    ))}
+                    <span className="truncate">{it.title}</span>
+                  </>
+                );
                 return chipButtons ? (
                   <button
                     key={it.id}
                     type="button"
                     data-item={it.id}
+                    data-hatched={it.hatched ? '' : undefined}
                     onClick={() => onItemClick?.(it.id)}
                     className={cn(cls, 'h-6 cursor-pointer outline-none hover:brightness-95 focus-visible:ring-2 focus-visible:ring-th-accent forced-colors:border forced-colors:border-[color:CanvasText]')}
                     style={style}
