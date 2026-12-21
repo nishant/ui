@@ -5,6 +5,7 @@ import { getDefaultLocale } from '../format';
 import { addDays, resolveLocale } from './calendar-classes';
 import {
   calendarDays,
+  calendarMarks,
   calendarToneColor,
   formatCalendarDay,
   formatCalendarTime,
@@ -13,6 +14,7 @@ import {
   type CalendarDayEntry,
   type CalendarItem,
 } from './calendar-items';
+import { CalendarMark } from './calendar-mark';
 import { useCalendarNow } from './calendar-now';
 import { Skeleton } from './feedback';
 import { useNishContext, useStrings } from './provider';
@@ -55,16 +57,19 @@ export interface AgendaListProps extends Omit<ComponentPropsWithoutRef<'div'>, '
 export function ToneBar({ item, className }: { item: CalendarItem; className?: string }) {
   const color = calendarToneColor(item.tone);
   const tentative = item.status === 'tentative';
+  const hatched = !!item.hatched && !tentative;
   return (
     <span
       aria-hidden="true"
+      data-hatched={hatched ? '' : undefined}
       className={cn(
         'w-1 shrink-0 self-stretch rounded-full forced-colors:bg-[color:CanvasText]',
         tentative && 'border-2 border-dashed bg-transparent forced-colors:bg-transparent forced-colors:border-[color:CanvasText]',
+        hatched && 'w-1.5',
         item.status === 'declined' && 'opacity-50',
         className,
       )}
-      style={tentative ? { borderColor: color } : { background: color }}
+      style={tentative ? { borderColor: color } : hatched ? { background: `repeating-linear-gradient(135deg, ${color} 0 3px, transparent 3px 6px)`, boxShadow: `inset 0 0 0 1px ${color}` } : { background: color }}
     />
   );
 }
@@ -184,13 +189,23 @@ export function AgendaList({
                 const note = item.status === 'tentative' ? t.calendarTentative : declined ? t.calendarDeclined : null;
                 const span = e.dayCount > 1 ? t.calendarDayOf(e.dayIndex, e.dayCount) : null;
                 const metaLine = [item.meta, span].filter(Boolean).join(' · ');
+                const marks = calendarMarks(item);
                 const body = (
                   <>
                     <span className="w-[4.75rem] shrink-0 text-xs leading-5 tabular-nums text-th-hi2">{timeText(e)}</span>
                     <ToneBar item={item} />
                     <span className="flex min-w-0 flex-1 flex-col">
                       <span className={cn('truncate text-sm font-medium', declined ? 'text-th-hi2 line-through' : 'text-th-hi')}>{item.title}</span>
-                      {metaLine && <span className="truncate text-xs text-th-hi3">{metaLine}</span>}
+                      {marks.length > 0 ? (
+                        <span className="flex min-w-0 items-center gap-1 text-xs text-th-hi3" data-marks="">
+                          {marks.map((m, j) => (
+                            <CalendarMark key={j} mark={m} />
+                          ))}
+                          {metaLine && <span className="min-w-0 truncate">{metaLine}</span>}
+                        </span>
+                      ) : (
+                        metaLine && <span className="truncate text-xs text-th-hi3">{metaLine}</span>
+                      )}
                       {note && <span className="sr-only">{note}</span>}
                     </span>
                   </>

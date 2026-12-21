@@ -109,6 +109,7 @@ import { rankedBars } from './ranked-bars';
 import { weekCalendar } from './week-calendar';
 import { agendaList } from './agenda-list';
 import { monthCalendar } from './month-calendar';
+import { calendarMark } from './calendar-mark';
 import { sandboxFrame } from './sandbox-frame';
 import { mapView } from './map-view';
 import { rangeBar } from './range-bar';
@@ -269,6 +270,7 @@ export const COMPONENT_DOCS: ComponentDoc[] = [
   weekCalendar,
   agendaList,
   monthCalendar,
+  calendarMark,
   sandboxFrame,
   mapView,
   rangeBar,

@@ -94,6 +94,7 @@ export const COMPONENTS = [
   'WeekCalendar',
   'AgendaList',
   'MonthCalendar',
+  'CalendarMark',
   'SandboxFrame',
   'RangeBar',
   'CommandPalette',
@@ -197,14 +198,14 @@ const FUNCTIONS = [
   'toolCallTotals', 'chatSecondsText', 'approvalMinutesLeft', 'canSendChat', 'questionAnswers', 'parseMarkdown', 'markdownHref',
   'highlightCode', 'markdownCodeFile', 'markdownPlainText', 'fileKindOf',
   'sandboxFrameDocument', 'mapPathColor',
-  'zonedTime', 'zonedDate', 'calendarItemDays',
+  'zonedTime', 'zonedDate', 'calendarItemDays', 'calendarHatch',
   'useDictation', 'useSpeech', 'pickSpeechVoice', 'pickerMoveIndex', 'turnActionsRevealClass', 'formatElapsed', 'taskStateTone',
 ];
 const INTERFACES = ['DateRange', 'VirtualListHandle', 'ScrollToIndexOptions', 'TreeNode', 'ThemeState', 'ToastItem', 'ToastOptions', 'SegmentedProps', 'SegmentedOption', 'TabItem', 'MountThemeToggleOptions', 'ChartTheme', 'ShowToastOptions', 'ConfirmDialogOptions', 'KeyValueItem', 'ChartLegendItem',
   'ApiFetchOptions', 'ApiConfig', 'UseResourceOptions', 'Resource', 'FilterBarProps', 'FilterSheetProps', 'UrlStateAdapter', 'SaveStatus', 'NishThemeInitOptions', 'ServiceTokensSectionProps', 'CanvasLayout', 'RoutedEdge',
   'KpiItem', 'DashWidget', 'DashLayout', 'DashCatalogItem', 'DashSpanSource', 'AppearancePrefs', 'ChipFilterOption',
   'ApprovalFact', 'SwipeAction', 'ToolCall', 'ChatQuestionOption', 'MarkdownCodeBlockInfo', 'HighlightToken',
-  'StackedBarSeries', 'RankedBarsItem', 'CalendarItem', 'SandboxFrameDocumentOptions', 'SandboxFrameDocument', 'SpaCspOptions',
+  'StackedBarSeries', 'RankedBarsItem', 'CalendarItem', 'CalendarItemMark', 'SandboxFrameDocumentOptions', 'SandboxFrameDocument', 'SpaCspOptions',
   'ChatPickerGroup', 'ChatPickerOption', 'ChatStarterGroup', 'ChatStarterItem', 'DictationOptions', 'Dictation', 'Speech', 'MapPathPoint', 'MapPin', 'MapOverlay', 'MapViewLabels',
 ];
 

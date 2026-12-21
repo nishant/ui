@@ -4,6 +4,15 @@ Every release of `@nish/ui`, newest first. Versions follow semver. Before 1.0, a
 bump (0.x.0) could require apps to change code. From 1.0.0, a major means app code must change,
 a minor adds, and a patch fixes.
 
+## [3.21.0] - 2026-12-21
+
+### Added
+
+- `CalendarItem.marks` (type `CalendarItemMark`: `{ label, icon?, tone? }`, icons `alert`, `timer`, `clock`, `car`, `info`, tones `warn`, `loss`, `info`, `accent`, `neutral`): chips with an icon that lead an item. AgendaList shows the icon and the word before the meta line; WeekCalendar and MonthCalendar show the icon before the title, with the word in the item's accessible name and the hover title. At most three are drawn.
+- `CalendarItem.hatched`: diagonal stripes in the item's tone, in every view, for time that is planned but is not an event (a drive, a buffer). `calendarHatch(color)` returns the stripes as a CSS background.
+- `CalendarMark`: the chip on its own, for an event page or a card (`compact` for the icon alone). Docs page at https://design.nish.software/#/components/calendar-mark.
+- `TimerIcon` and `CarIcon`.
+
 ## [3.20.0] - 2026-12-14
 
 ### Added

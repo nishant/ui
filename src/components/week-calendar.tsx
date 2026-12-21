@@ -15,6 +15,8 @@ import { getDefaultLocale } from '../format';
 import { AgendaList, ToneBar } from './agenda-list';
 import { addDays, resolveLocale, startOfWeek, type WeekDay } from './calendar-classes';
 import {
+  calendarHatch,
+  calendarMarks,
   calendarToneColor,
   formatCalendarDay,
   formatCalendarTime,
@@ -26,6 +28,7 @@ import {
   type CalendarDayEntry,
   type CalendarItem,
 } from './calendar-items';
+import { CalendarMark } from './calendar-mark';
 import { useCalendarNow } from './calendar-now';
 import { isRtl } from './client';
 import { mergeRefs } from './data-classes';
@@ -169,7 +172,7 @@ export function WeekCalendar({
   const itemLabel = (e: CalendarDayEntry) => {
     const { item } = e;
     const when = e.allDayLike || (!e.startsToday && !e.endsToday) ? t.calendarAllDay : `${e.startsToday ? time(item.start) : ''} – ${e.endsToday ? time(item.end) : ''}`.trim();
-    const parts = [item.title, when];
+    const parts = [item.title, ...calendarMarks(item).map((m) => m.label), when];
     if (e.dayCount > 1) parts.push(t.calendarDayOf(e.dayIndex, e.dayCount));
     if (item.meta) parts.push(item.meta);
     if (item.status === 'tentative') parts.push(t.calendarTentative);
@@ -211,9 +214,23 @@ export function WeekCalendar({
     const tentative = e.item.status === 'tentative';
     const declined = e.item.status === 'declined';
     return {
-      background: tentative ? 'var(--nish-surface)' : `color-mix(in srgb, ${color} ${declined ? 8 : 22}%, var(--nish-surface))`,
+      background: tentative
+        ? 'var(--nish-surface)'
+        : e.item.hatched
+          ? calendarHatch(color, declined ? 12 : 30, declined ? 4 : 8)
+          : `color-mix(in srgb, ${color} ${declined ? 8 : 22}%, var(--nish-surface))`,
       borderColor: color,
     };
+  };
+  const markIcons = (item: CalendarItem) => {
+    const marks = calendarMarks(item);
+    return marks.length === 0 ? null : (
+      <span className="flex shrink-0 items-center gap-0.5" data-marks="">
+        {marks.map((m, j) => (
+          <CalendarMark key={j} mark={m} compact />
+        ))}
+      </span>
+    );
   };
 
   const gutter = 'w-12 shrink-0 pointer-coarse:w-11';
@@ -267,6 +284,7 @@ export function WeekCalendar({
                         data-order={orderOf.get(`${c.date}|a|${e.item.id}`)}
                         data-item={e.item.id}
                         data-status={e.item.status ?? 'confirmed'}
+                        data-hatched={e.item.hatched ? '' : undefined}
                         aria-label={itemLabel(e)}
                         onClick={() => onItemClick?.(e.item.id)}
                         className={cn(
@@ -277,6 +295,7 @@ export function WeekCalendar({
                         )}
                         style={fill(e)}
                       >
+                        {markIcons(e.item)}
                         <span className="truncate">{e.item.title}</span>
                       </button>
                     ))}
@@ -337,6 +356,7 @@ export function WeekCalendar({
                       data-order={orderOf.get(`${c.date}|t|${e.item.id}`)}
                       data-item={e.item.id}
                       data-status={e.item.status ?? 'confirmed'}
+                      data-hatched={e.item.hatched ? '' : undefined}
                       aria-label={itemLabel(e)}
                       onClick={() => onItemClick?.(e.item.id)}
                       className={cn(
@@ -353,7 +373,10 @@ export function WeekCalendar({
                         width: `calc(${100 / p.cols}% - 2px)`,
                       }}
                     >
-                      <span className={cn('truncate font-medium', e.item.status === 'declined' && 'line-through')}>{e.item.title}</span>
+                      <span className="flex min-w-0 items-center gap-0.5">
+                        {markIcons(e.item)}
+                        <span className={cn('truncate font-medium', e.item.status === 'declined' && 'line-through')}>{e.item.title}</span>
+                      </span>
                       {two && (
                         <span className="truncate text-th-hi2">
                           {e.startsToday ? time(e.item.start) : '…'}
@@ -404,6 +427,7 @@ export function WeekCalendar({
                                 className={cn('flex min-h-9 w-full items-center gap-2 rounded-md px-2 text-start text-xs text-th-hi hover:bg-th-overlay pointer-coarse:min-h-11', itemButtonClass)}
                               >
                                 <ToneBar item={e.item} className="h-4 self-center" />
+                                {markIcons(e.item)}
                                 <span className="min-w-0 flex-1 truncate">{e.item.title}</span>
                                 <span className="shrink-0 tabular-nums text-th-hi3">{e.startsToday ? time(e.item.start) : ''}</span>
                               </button>

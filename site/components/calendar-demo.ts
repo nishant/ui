@@ -28,13 +28,14 @@ function allDay(id: string, day: number, days: number, title: string, extra: Par
   return { id, title, allDay: true, startDate, endDate, start: at(startDate, '00:00'), end: at(endDate, '00:00'), ...extra };
 }
 
-/** A busy, invented week: a daily standup, overlapping meetings, a trip, a declined and a tentative item. */
+/** A busy, invented week: a daily standup, overlapping meetings with marks, a hatched drive, a trip, a declined and a tentative item. */
 export function demoWeek(): CalendarItem[] {
   const items: CalendarItem[] = [];
   for (let d = 0; d < 5; d++) items.push(timed(`standup-${d}`, d, '09:15', '09:30', 'Standup', { tone: 'chart-2', meta: 'Team' }));
   items.push(
-    timed('review', 0, '10:00', '11:00', 'Design review', { meta: 'Room 4' }),
-    timed('one', 0, '10:30', '11:00', '1:1 with Robin', { tone: 'chart-3' }),
+    timed('drive', 0, '09:35', '10:00', 'Drive', { tone: 'chart-8', hatched: true }),
+    timed('review', 0, '10:00', '11:00', 'Design review', { meta: 'Room 4', marks: [{ label: 'Overlaps' }] }),
+    timed('one', 0, '10:30', '11:00', '1:1 with Robin', { tone: 'chart-3', marks: [{ label: 'Overlaps' }, { label: 'Tight', icon: 'timer' }] }),
     timed('lunch', 1, '12:30', '13:30', 'Lunch with Sam', { tone: 'chart-4', status: 'tentative', meta: 'Cafe on 3rd' }),
     timed('plan', 1, '14:00', '15:30', 'Quarterly planning with a very long title that has to truncate', { meta: 'Board room' }),
     timed('dentist', 2, '08:00', '08:45', 'Dentist', { tone: 'chart-5' }),

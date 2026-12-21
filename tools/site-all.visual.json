@@ -696,6 +696,11 @@
       "waitFor": "[data-page]"
     },
     {
+      "name": "calendar-mark",
+      "url": "http://localhost:5191/#/components/calendar-mark",
+      "waitFor": "[data-page]"
+    },
+    {
       "name": "sandbox-frame",
       "url": "http://localhost:5191/#/components/sandbox-frame",
       "waitFor": "[data-page]"

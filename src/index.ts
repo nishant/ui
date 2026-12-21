@@ -193,8 +193,10 @@ export { AgendaList } from './components/agenda-list';
 export type { AgendaListProps } from './components/agenda-list';
 export { MonthCalendar } from './components/month-calendar';
 export type { MonthCalendarProps } from './components/month-calendar';
-export { zonedDate, zonedTime, calendarItemDays } from './components/calendar-items';
-export type { CalendarItem, CalendarItemStatus } from './components/calendar-items';
+export { zonedDate, zonedTime, calendarItemDays, calendarHatch } from './components/calendar-items';
+export type { CalendarItem, CalendarItemStatus, CalendarItemMark, CalendarMarkIcon, CalendarMarkTone } from './components/calendar-items';
+export { CalendarMark } from './components/calendar-mark';
+export type { CalendarMarkProps } from './components/calendar-mark';
 export { SandboxFrame } from './components/sandbox-frame';
 export type { SandboxFrameProps } from './components/sandbox-frame';
 export type {
@@ -324,6 +326,8 @@ export {
   ChevronLeftIcon,
   ChevronRightIcon,
   CalendarIcon,
+  TimerIcon,
+  CarIcon,
   PauseIcon,
   PlayIcon,
 } from './components/icons';
