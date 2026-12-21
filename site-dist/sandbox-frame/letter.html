@@ -1,0 +1,12 @@
+<meta charset="utf-8"><meta name="referrer" content="no-referrer"><script>(function(){var post=function(m){m.nishFrame=1;try{parent.postMessage(m,"*")}catch(e){}};var last=-1;var height=function(){var d=document.documentElement;if(!d)return;var h=Math.ceil(d.scrollHeight);if(h!==last){last=h;post({h:h})}};addEventListener("load",height);addEventListener("resize",height);if(typeof ResizeObserver==="function"){new ResizeObserver(height).observe(document.documentElement)}document.addEventListener("click",function(e){var t=e.target;var a=t&&t.closest?t.closest("a[href]"):null;if(!a)return;e.preventDefault();var u=a.href;if(typeof u!=="string")u=a.getAttribute("href")||"";if(u)post({link:String(u)})},true);})();</script><style>html{color-scheme:light;background:Canvas;color:CanvasText}body{margin:8px;overflow-wrap:anywhere}img{max-width:100%;height:auto}</style><div style="font-family:Georgia,serif;max-width:560px;margin:0 auto">
+<h2 style="margin:0 0 8px">Your order has shipped</h2>
+<p>Hi there,</p>
+<p>The package left the warehouse this morning and should arrive on Thursday. You can follow it on the
+<a href="https://example.com/track/12345">tracking page</a>.</p>
+<table style="width:100%;border-collapse:collapse;margin:12px 0">
+<tr><td style="padding:6px;border-bottom:1px solid lightgray">Desk lamp</td><td style="padding:6px;border-bottom:1px solid lightgray;text-align:right">1</td></tr>
+<tr><td style="padding:6px;border-bottom:1px solid lightgray">Bulbs (pack of 4)</td><td style="padding:6px;border-bottom:1px solid lightgray;text-align:right">2</td></tr>
+</table>
+<p>Questions? <a href="mailto:help@example.com">Write to us</a>.</p>
+<p style="color:dimgray;font-size:12px">Tap a link: the frame does not follow it, the page decides.</p>
+</div>
