@@ -47,7 +47,7 @@ export const calendarMark: ComponentDoc = {
   render: (a) => <CalendarMark mark={{ label: String(a.label), icon: a.icon as CalendarMarkIcon, tone: a.tone as CalendarMarkTone }} compact={!!a.compact} />,
   code: (a) =>
     jsx('CalendarMark', {
-      mark: `{{ label: '${String(a.label).replace(/'/g, "\\'")}'${a.icon === 'alert' ? '' : `, icon: '${a.icon}'`}${a.tone === 'warn' ? '' : `, tone: '${a.tone}'`} }}`,
+      mark: `{{ label: ${JSON.stringify(String(a.label))}${a.icon === 'alert' ? '' : `, icon: '${a.icon}'`}${a.tone === 'warn' ? '' : `, tone: '${a.tone}'`} }}`,
       compact: a.compact ? true : undefined,
     }),
   stories: [
