@@ -308,7 +308,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.13.0",
     "happy-dom": "^21.0.4",
-    "hono": "^4.13.14",
+    "hono": "^4.13.28",
     "jiti": "^2.7.0",
     "lightningcss": "^1.32.0",
     "lit": "^3.3.3",
@@ -322,12 +322,13 @@
     "tsup": "^9.0.0",
     "typescript": "~6.0.2",
     "typescript-eslint": "^8.72.1",
-    "vite": "^8.3.5",
+    "vite": "~8.3.7",
     "vitest": "^4.1.12",
     "wait-on": "^9.5.1"
   },
   "overrides": {
-    "minimatch": "^11.0.4",
-    "follow-redirects": "^1.16.2"
+    "minimatch": "^11.0.10",
+    "follow-redirects": "^1.16.2",
+    "cross-spawn": "^7.1.2"
   }
 }
