@@ -1,0 +1,25 @@
+import{r as e}from"./primitives-DhE4Et6y.js";import{a as t,i as n,n as r,r as i,t as a}from"./chart-values-Cynnf6V4.js";import{gt as o,o as s,y as c}from"./index-C-hdNWBo.js";import{gt as l}from"./docs-BAwZBixz.js";var u=o();function d(){let[e,t]=(0,u.useState)(r);return l(()=>{let e=()=>t(i());return e(),c(e)},[]),e}var f=s(),p=[[12,18,9],[15,14,11],[9,20,14],[17,16,10],[21,12,15]],m=[`Jun`,`Jul`,`Aug`,`Sep`,`Oct`];function h({series:e=3}){let t={l:24,b:20,t:8},r=(320-t.l)/p.length,i=(r-12)/e,o=e=>t.t+(1-e/24)*(140-t.t-t.b);return(0,f.jsxs)(`svg`,{viewBox:`0 0 320 140`,className:`w-full max-w-md`,role:`img`,"aria-label":`Applications by month and source`,children:[[0,8,16,24].map(e=>(0,f.jsxs)(`g`,{children:[(0,f.jsx)(`line`,{x1:t.l,x2:320,y1:o(e),y2:o(e),stroke:e===0?a.zero:a.grid,strokeWidth:1}),(0,f.jsx)(`text`,{x:t.l-4,y:o(e)+3,textAnchor:`end`,fontSize:9,fill:a.text,children:e})]},e)),p.map((s,c)=>(0,f.jsxs)(`g`,{children:[s.slice(0,e).map((e,a)=>(0,f.jsx)(`rect`,{x:t.l+c*r+6+a*i,y:o(e),width:i-2,height:o(0)-o(e),rx:2,fill:n(a)},a)),(0,f.jsx)(`text`,{x:t.l+c*r+r/2,y:134,textAnchor:`middle`,fontSize:9,fill:a.text,children:m[c]})]},c))]})}function g(){let e=d();return(0,f.jsxs)(`div`,{className:`grid w-full gap-2 text-xs`,children:[(0,f.jsx)(`div`,{className:`flex flex-wrap gap-1.5`,children:e.series.map((e,t)=>(0,f.jsxs)(`span`,{className:`inline-flex items-center gap-1 font-mono text-th-hi3`,children:[(0,f.jsx)(`span`,{className:`size-3 rounded-sm`,style:{background:e},"aria-hidden":`true`}),e||`…`]},t))}),(0,f.jsxs)(`p`,{className:`font-mono text-th-hi3`,children:[`grid `,e.grid,` · axis `,e.axis,` · text `,e.text]})]})}var _={id:`chart`,name:`Chart colors`,exports:[],source:`src/chart.ts`,summary:`@nish/ui/chart: theme colors for charts with no chart library. var() strings for SVG and CSS charts, resolved values and a hook for canvas charts.`,importLine:`import { seriesColor, CHART, tooltipStyle, chartTheme, useChartTheme } from '@nish/ui/chart';`,controls:[{key:`series`,label:`Series`,type:`number`,min:1,max:3}],initial:{series:3},render:e=>(0,f.jsx)(h,{series:Number(e.series)}),code:()=>`<rect fill={seriesColor(i)} />
+<line stroke={CHART.grid} />
+<Tooltip contentStyle={tooltipStyle} /> // Recharts`,api:{functions:[`seriesColor`,`chartTheme`,`useChartTheme`],interfaces:[`ChartTheme`]},html:{height:180,code:`<!-- The eight categorical series colors -->
+<ul class="nish-legend" style="list-style:none;margin:0;padding:0">
+  <li class="nish-legend-item" style="--c: var(--nish-chart-1)"><i class="nish-legend-swatch" aria-hidden="true"></i>Series 1</li>
+  <li class="nish-legend-item" style="--c: var(--nish-chart-2)"><i class="nish-legend-swatch" aria-hidden="true"></i>Series 2</li>
+  <li class="nish-legend-item" style="--c: var(--nish-chart-3)"><i class="nish-legend-swatch" aria-hidden="true"></i>Series 3</li>
+  <li class="nish-legend-item" style="--c: var(--nish-chart-4)"><i class="nish-legend-swatch" aria-hidden="true"></i>Series 4</li>
+  <li class="nish-legend-item" style="--c: var(--nish-chart-5)"><i class="nish-legend-swatch" aria-hidden="true"></i>Series 5</li>
+  <li class="nish-legend-item" style="--c: var(--nish-chart-6)"><i class="nish-legend-swatch" aria-hidden="true"></i>Series 6</li>
+  <li class="nish-legend-item" style="--c: var(--nish-chart-7)"><i class="nish-legend-swatch" aria-hidden="true"></i>Series 7</li>
+  <li class="nish-legend-item" style="--c: var(--nish-chart-8)"><i class="nish-legend-swatch" aria-hidden="true"></i>Series 8</li>
+</ul>`},stories:[{id:`bars`,name:`SVG with var() strings`,render:()=>(0,f.jsx)(h,{})},{id:`resolved`,name:`Resolved for canvas (useChartTheme)`,note:`Re-renders on a theme change.`,render:()=>(0,f.jsx)(g,{})},{id:`tooltip`,name:`tooltipStyle`,render:()=>(0,f.jsxs)(`div`,{style:t,className:`px-2.5 py-1.5`,children:[(0,f.jsx)(`p`,{className:`font-medium`,children:`Sep`}),(0,f.jsxs)(`p`,{className:`flex items-center gap-1.5`,children:[(0,f.jsx)(`span`,{className:`size-2 rounded-full`,style:{background:n(0)},"aria-hidden":`true`}),`LinkedIn: 17`]})]})},{id:`card`,name:`In a card`,render:()=>(0,f.jsxs)(e,{className:`w-full max-w-md`,children:[(0,f.jsx)(`p`,{className:`text-sm font-semibold text-th-hi`,children:`Applications by source`}),(0,f.jsx)(`div`,{className:`mt-3`,children:(0,f.jsx)(h,{})})]})}],usage:`import { seriesColor, CHART, tooltipStyle, useChartTheme } from '@nish/ui/chart';
+
+// Recharts / SVG: var() strings follow the theme on their own.
+<Line stroke={seriesColor(0)} />
+<CartesianGrid stroke={CHART.grid} />
+<Tooltip contentStyle={tooltipStyle} />
+
+// uPlot / canvas: resolved colors, redraw when they change.
+const t = useChartTheme();
+useEffect(() => {
+  plot.series.forEach((s, i) => { if (i) s.stroke = () => t.series[i - 1]; });
+  plot.redraw();
+}, [t]);`,guidelines:[`Series colors come from seriesColor(i), never a hand-picked hex.`,`Status meaning (up/down bars, alerts) uses the -fill roles (t.ok, t.loss), not chart colors.`,`Canvas charts must redraw on a theme change: use useChartTheme or onThemeChange.`]};export{_ as chartDoc};

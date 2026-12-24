@@ -1,0 +1,14 @@
+import{r as e}from"./primitives-DhE4Et6y.js";import{r as t}from"./feedback-C78sRuMN.js";import{u as n}from"./docs-BAwZBixz.js";import{t as r}from"./jsx-BV7y9WFc.js";import{o as i}from"./index-C-hdNWBo.js";var a=i(),o={id:`error-state`,name:`ErrorState`,exports:[`ErrorState`],summary:`A failed load with an optional Retry. It is a live region (role="alert"), so screen readers announce it when it appears.`,importLine:`import { ErrorState } from '@nish/ui';`,controls:[{key:`message`,label:`Message`,type:`text`},{key:`retry`,label:`onRetry`,type:`boolean`},{key:`retrying`,label:`Retrying`,type:`boolean`},{key:`compact`,label:`Compact`,type:`boolean`}],initial:{message:`Could not reach the API. Check that the server is running.`,retry:!0,retrying:!1,compact:!1},render:e=>(0,a.jsx)(`div`,{className:`w-full max-w-lg`,children:(0,a.jsx)(t,{message:String(e.message),onRetry:e.retry?()=>n.info(`Retrying`):void 0,retrying:!!e.retrying,compact:!!e.compact})}),code:e=>r(`ErrorState`,{message:String(e.message),onRetry:e.retry?`{refetch}`:void 0,retrying:e.retrying?`{isFetching}`:void 0,compact:e.compact}),html:{height:250,code:`<div class="nish-error-state" role="alert">
+  <p>Could not reach the API. Check that the server is running.</p>
+  <button class="nish-btn nish-btn--sm">Retry</button>
+</div>`},stories:[{id:`default`,name:`Default message`,render:()=>(0,a.jsx)(t,{className:`w-full`})},{id:`retry`,name:`With Retry`,render:()=>(0,a.jsx)(t,{className:`w-full`,message:`Could not load positions. The broker API returned 503.`,onRetry:()=>void 0})},{id:`retrying`,name:`Retrying`,render:()=>(0,a.jsx)(t,{className:`w-full`,message:`Could not load positions. The broker API returned 503.`,onRetry:()=>void 0,retrying:!0})},{id:`compact`,name:`Compact, in a widget`,render:()=>(0,a.jsx)(e,{padded:!1,className:`h-40 w-full`,children:(0,a.jsx)(t,{compact:!0,message:`Weather is unavailable right now.`,onRetry:()=>void 0})})}],usage:`import { ErrorState, SkeletonLines } from '@nish/ui';
+
+if (query.isLoading) return <SkeletonLines />;
+if (query.isError)
+  return (
+    <ErrorState
+      message={\`Could not load positions: \${query.error.message}\`}
+      onRetry={() => query.refetch()}
+      retrying={query.isFetching}
+    />
+  );`,guidelines:[`Say what failed and, when you know, what to do. "Failed to load" is the fallback, not the goal.`,`Pass onRetry whenever trying again can help; pass retrying so the button shows progress. retryLabel changes the button text; set the message and button words once for every ErrorState with NishProvider strings (failedToLoad, retry).`]};export{o as errorState};
