@@ -1,5 +1,5 @@
 // Session tokens, cookies and password checks shared by every app. Node only, no framework types.
-import { createHmac, createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { createHmac, createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 
 export const SESSION_DAYS = 30;
 /** The shortest session secret accepted, in bytes. */
@@ -107,11 +107,21 @@ const AUTH_TOKEN_RE = /^v3\.([0-9]+)\.([0-9a-f]{24})\.([A-Za-z0-9_-]+)$/;
  *  own copy of this module; loginHandler there uses the same key. */
 const BIND_PASSWORD: unique symbol = Symbol.for('nish-ui.session.bindPassword');
 
-/** The HMAC key of a SessionAuth: HMAC-SHA256(secret, label + sha256(password)). A new password, or a new
- *  secret, gives a new key, so every token signed with the old one stops verifying. */
+/** Derived keys by secret and password, so scrypt runs once per pair rather than on every request. */
+const keyCache = new Map<string, Buffer>();
+const KEY_CACHE_MAX = 16;
+
+/** The HMAC key of a SessionAuth: scrypt of the app password, salted with an HMAC of the session secret. A new
+ *  password, or a new secret, gives a new key, so every token signed with the old one stops verifying. */
 function sessionKey(secret: string, password: string): Buffer {
-  const pw = createHash('sha256').update(password).digest('hex');
-  return createHmac('sha256', secret).update(`nish-ui session ${AUTH_TOKEN_VERSION}\n${pw}`).digest();
+  const id = `${secret}\u0000${password}`;
+  const cached = keyCache.get(id);
+  if (cached) return cached;
+  const salt = createHmac('sha256', secret).update(`nish-ui session ${AUTH_TOKEN_VERSION}`).digest();
+  const key = scryptSync(password, salt, 32, { N: 16384, r: 8, p: 1 });
+  if (keyCache.size >= KEY_CACHE_MAX) keyCache.delete(keyCache.keys().next().value as string);
+  keyCache.set(id, key);
+  return key;
 }
 
 export interface SessionAuth {
