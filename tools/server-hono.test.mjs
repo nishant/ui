@@ -34,7 +34,7 @@ test('session routes: login, me, logout, wrong password', async () => {
   assert.equal(ok.status, 200);
   assert.deepEqual(await ok.json(), { authed: true });
   const set = ok.headers.get('set-cookie');
-  assert.match(set, /^test_session=v1\./);
+  assert.match(set, /^test_session=v3\./);
   assert.match(set, /HttpOnly/);
   assert.doesNotMatch(set, /Secure/);
   const cookie = cookieOf(ok);

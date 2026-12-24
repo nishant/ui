@@ -4,6 +4,24 @@ Every release of `@nish/ui`, newest first. Versions follow semver. Before 1.0, a
 bump (0.x.0) could require apps to change code. From 1.0.0, a major means app code must change,
 a minor adds, and a patch fixes.
 
+## [3.22.0] - 2026-12-24
+
+Security hardening of the server kit (`nish-ui/server`, `nish-ui/server/hono`). The session and cookie changes
+sign everyone who uses a password login out once after upgrading.
+
+### Security
+
+- Login body cap: `loginHandler` (and so `mountSessionRoutes` and the password route of `mountGoogleAuth`) reads the body through a capped reader and answers 413 as soon as it passes 16 KB. A chunked body with no Content-Length used to be read in full before the cap was checked. `mountInboxAction` now caps its body the same way at 64 KB (413).
+- Password sessions end when the password changes: `createSessionAuth` signs tokens with a key derived from the app password (scrypt, salted with the session secret), so a new password invalidates every existing session. Pass it as the new `password` option (a string or a function); `loginHandler` and `mountSessionRoutes` bind their own `password` when the auth was made without one. Tokens now start with `v3.`; `v1` tokens and the hex tokens `legacyHex` accepted are refused by `createSessionAuth` (`legacyHex` is ignored there). `createSessionToken` and `verifySessionToken` are unchanged.
+- Secret rotation: the new `previousSecrets` option of `createSessionAuth` (a list, or a function returning one) keeps tokens signed with an older secret valid; new tokens always use `secret`.
+- `__Host-` session cookie: on a secure site the password session cookie is `__Host-<cookieName>` (Path `/`, `Secure`, no Domain), as the Google identity cookies already were, so a cookie set from a sibling subdomain cannot shadow it. `setCookie(true)` and `clearCookie(true)` use that name; `isAuthed(header, now, secure)` reads only `__Host-<name>` when secure is true and only `<name>` when false (left out: the `__Host-` cookie when present, else the plain one). The new `cookieNameFor(secure)` gives the name for apps that read the cookie themselves. `isAuthed`, `endSession` and `requireSession` in `nish-ui/server/hono` follow the `secure` option the auth's login was mounted with, and take an optional `secure` of their own.
+- Dev sign-in: `isDirectLocal` (which gates `POST /auth/dev` and the break-glass password in `google` mode) also requires the Host header and request URL to name this machine (`127.0.0.1`, `localhost` or `[::1]`, any port), so a page on another name that resolves to 127.0.0.1 (DNS rebinding) is refused.
+
+### Upgrading
+
+- Everyone signed in with a password is signed out once (new token format and cookie name).
+- An app that reads the session cookie itself (for example with Hono's `getCookie(c, name)`) must read `auth.cookieNameFor(secure)` instead of the plain name. Tests that mint tokens with `createSessionToken` and check them with a `createSessionAuth` must use `auth.issue()`.
+
 ## [3.21.0] - 2026-12-21
 
 ### Added

@@ -131,11 +131,18 @@ const HOST_RE = /^[a-z0-9.-]+(:[0-9]{1,5})?$/i;
 const ASK_WINDOW_MS = 24 * 3600 * 1000;
 const ASK_CAP = 1000;
 
-/** A loopback peer and none of the proxy headers. Behind Caddy every public request has `x-forwarded-for`, so
- *  this is true only for a request made on the PC itself. */
+const LOCAL_HOST_RE = /^(127\.0\.0\.1|localhost|\[::1\])(:[0-9]{1,5})?$/i;
+
+/** A loopback peer, none of the proxy headers, and a Host header (and request URL) naming this machine:
+ *  `127.0.0.1`, `localhost` or `[::1]`, with or without a port. Behind Caddy every public request has
+ *  `x-forwarded-for`, and the Host check refuses a page on another name that resolves to 127.0.0.1 (DNS
+ *  rebinding), so this is true only for a request made on the PC itself. */
 export function isDirectLocal(req: AuthRequest): boolean {
   if (!isLoopback(req.remoteAddress)) return false;
-  return PROXY_HEADERS.every((h) => req.header(h) === undefined);
+  if (!PROXY_HEADERS.every((h) => req.header(h) === undefined)) return false;
+  const host = req.header('host');
+  if (host !== undefined && !LOCAL_HOST_RE.test(host)) return false;
+  return LOCAL_HOST_RE.test(req.url.host);
 }
 
 function hasControl(s: string): boolean {
@@ -368,7 +375,7 @@ export function createGoogleAuth(o: GoogleAuthOptions): GoogleAuth {
         };
       }
     }
-    if (legacy && passwordAllowed(req) && legacy.isAuthed(req.header('cookie'), now())) {
+    if (legacy && passwordAllowed(req) && legacy.isAuthed(req.header('cookie'), now(), req.secure)) {
       return { identity: ownerIdentity(), disabled: false };
     }
     return { identity: null, disabled: false };
@@ -544,7 +551,7 @@ export function createGoogleAuth(o: GoogleAuthOptions): GoogleAuth {
       const cookies = [setCookie(idName(secure), token, IDENTITY_DAYS * 86400, secure)];
       if (allowSilent) cookies.push(setCookie(hintName(secure), encodeURIComponent(email), HINT_DAYS * 86400, secure));
       cookies.push(clearOauth);
-      if (legacy) cookies.push(legacy.clearCookie());
+      if (legacy) cookies.push(legacy.clearCookie(req.secure));
       emit({ type: 'auth.sign_in', app: o.app, uid: identity.uid, sub, sid, email, via: 'google', listed: r.listed, silent: oauth.pr === 'none' });
       return redirect(oauth.rt, cookies);
     },
@@ -578,7 +585,7 @@ export function createGoogleAuth(o: GoogleAuthOptions): GoogleAuth {
     logout(req) {
       const { identity } = inspect(req);
       const cookies = [clearCookie(idName(req.secure), req.secure)];
-      if (legacy) cookies.push(legacy.clearCookie());
+      if (legacy) cookies.push(legacy.clearCookie(req.secure));
       if (identity) emit({ type: 'auth.sign_out', app: o.app, uid: identity.uid, sub: identity.sub, sid: identity.sid });
       return { status: 204, headers: {}, cookies };
     },

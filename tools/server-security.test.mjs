@@ -144,7 +144,7 @@ test('login: the session cookie is appended, other cookies set earlier survive',
   const cookies = res.headers.getSetCookie();
   assert.equal(cookies.length, 2);
   assert.equal(cookies[0], 'other=1; Path=/');
-  assert.match(cookies[1], /^sec_session=v1\./);
+  assert.match(cookies[1], /^sec_session=v3\./);
 });
 
 test('clientIpOf: no socket address, or a malformed env, gives null', async () => {
