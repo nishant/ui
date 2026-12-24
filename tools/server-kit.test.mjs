@@ -44,7 +44,8 @@ test('tokens: a cookie built the way the live v1 apps build it verifies', () => 
   const body = `v1.${exp}.${'0123456789abcdef01234567'}`;
   const tok = `${body}.${createHmac('sha256', SECRET).update(body).digest('base64url')}`;
   assert.equal(verifySessionToken(SECRET, tok, { now: NOW }), true);
-  assert.equal(createSessionAuth({ cookieName: 'status_session', secret: SECRET }).isAuthed(`status_session=${tok}`, NOW), true);
+  // Since 3.22.0 createSessionAuth signs v3 tokens with a key bound to the app password, so a v1 cookie is refused.
+  assert.equal(createSessionAuth({ cookieName: 'status_session', secret: SECRET }).isAuthed(`status_session=${tok}`, NOW), false);
 });
 
 test('tokens: days option and empty secret', () => {
@@ -99,7 +100,7 @@ test('readCookie, setCookie and clearCookie', () => {
   assert.equal(auth.cookieName, 'status_session');
   assert.equal(auth.days, 30);
   const set = auth.setCookie(true, NOW);
-  assert.match(set, /^status_session=v1\.\d+\.[0-9a-f]{24}\.[A-Za-z0-9_-]+; Max-Age=2592000; Path=\/; HttpOnly; SameSite=Lax; Secure$/);
+  assert.match(set, /^__Host-status_session=v3\.\d+\.[0-9a-f]{24}\.[A-Za-z0-9_-]+; Max-Age=2592000; Path=\/; HttpOnly; SameSite=Lax; Secure$/);
   assert.ok(!auth.setCookie(false, NOW).includes('Secure'));
   assert.equal(auth.clearCookie(), 'status_session=; Max-Age=0; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; SameSite=Lax');
   const token = set.split(';')[0].split('=')[1];
@@ -124,12 +125,12 @@ test('createSessionAuth: function secret is read on every call', () => {
   assert.match(auth.clearCookie(), /^x=;/);
 });
 
-test('createSessionAuth: legacyHex', () => {
+test('createSessionAuth: legacyHex no longer lets old tokens in', () => {
   const exp = Math.floor(NOW / 1000) + 1000;
   const sig = createHmac('sha256', SECRET).update(`v1.${exp}`).digest('hex');
   const legacy = `v1.${exp}.${sig}`;
   assert.equal(createSessionAuth({ cookieName: 'ja_session', secret: SECRET }).verify(legacy, NOW), false);
-  assert.equal(createSessionAuth({ cookieName: 'ja_session', secret: SECRET, legacyHex: true }).verify(legacy, NOW), true);
+  assert.equal(createSessionAuth({ cookieName: 'ja_session', secret: SECRET, legacyHex: true }).verify(legacy, NOW), false, 'ignored since 3.22.0');
 });
 
 test('clientIp: trusts no header by default', () => {

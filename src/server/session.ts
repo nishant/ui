@@ -100,36 +100,115 @@ export function readCookie(header: string | null | undefined, name: string): str
   return undefined;
 }
 
+/** The prefix of tokens issued by createSessionAuth. Older prefixes are refused by it. */
+const AUTH_TOKEN_VERSION = 'v3';
+const AUTH_TOKEN_RE = /^v3\.([0-9]+)\.([0-9a-f]{24})\.([A-Za-z0-9_-]+)$/;
+/** Binds a password to a SessionAuth made without one. A registered symbol, because ./hono is bundled with its
+ *  own copy of this module; loginHandler there uses the same key. */
+const BIND_PASSWORD: unique symbol = Symbol.for('nish-ui.session.bindPassword');
+
+/** The HMAC key of a SessionAuth: HMAC-SHA256(secret, label + sha256(password)). A new password, or a new
+ *  secret, gives a new key, so every token signed with the old one stops verifying. */
+function sessionKey(secret: string, password: string): Buffer {
+  const pw = createHash('sha256').update(password).digest('hex');
+  return createHmac('sha256', secret).update(`nish-ui session ${AUTH_TOKEN_VERSION}\n${pw}`).digest();
+}
+
 export interface SessionAuth {
+  /** The base name; on a secure site the cookie is `__Host-<cookieName>`. */
   readonly cookieName: string;
   readonly days: number;
+  /** The cookie's name: `__Host-<cookieName>` when secure, else `<cookieName>`. Use it to read the cookie yourself. */
+  cookieNameFor(secure: boolean): string;
   issue(now?: number): string;
   verify(token: string | null | undefined, now?: number): boolean;
-  /** Reads the cookie from a Cookie header and verifies it. */
-  isAuthed(cookieHeader: string | null | undefined, now?: number): boolean;
+  /** Reads the cookie from a Cookie header and verifies it. secure true reads only `__Host-<name>`, false only
+   *  `<name>`; left out, `__Host-<name>` when it is present, else `<name>`. */
+  isAuthed(cookieHeader: string | null | undefined, now?: number, secure?: boolean): boolean;
   /** A full Set-Cookie value with a fresh token:
-   *  `<name>=<token>; Max-Age=<days*86400>; Path=/; HttpOnly; SameSite=Lax` plus `; Secure` when secure. */
+   *  `<name>=<token>; Max-Age=<days*86400>; Path=/; HttpOnly; SameSite=Lax`; when secure the name is
+   *  `__Host-<name>` and `; Secure` is added (never a Domain). */
   setCookie(secure: boolean, now?: number): string;
-  /** `<name>=; Max-Age=0; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; SameSite=Lax` */
-  clearCookie(): string;
+  /** `<name>=; Max-Age=0; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; SameSite=Lax`; when secure
+   *  `__Host-<name>=...` with `; Secure`. */
+  clearCookie(secure?: boolean): string;
+}
+
+export interface SessionAuthOptions {
+  cookieName: string;
+  secret: string | (() => string);
+  /** Older secrets whose tokens still verify (new tokens always use `secret`), for a rotation. */
+  previousSecrets?: readonly string[] | (() => readonly string[]);
+  /** The app password. Sessions are signed with a key made from the secret and this password, so changing
+   *  the password signs every session out. loginHandler and mountSessionRoutes bind their password when this
+   *  is left out. */
+  password?: string | (() => string);
+  days?: number;
+  /** Ignored since 3.22.0: tokens from before it are refused. Kept so old call sites still type-check. */
+  legacyHex?: boolean;
 }
 
 /** Throws at setup for a bad cookie name or, when `secret` is a string, one shorter than 32 bytes.
- *  A function secret is checked each time a token is issued. */
-export function createSessionAuth(o: { cookieName: string; secret: string | (() => string); days?: number; legacyHex?: boolean }): SessionAuth {
+ *  A function secret is checked each time a token is issued. Tokens are
+ *  `v3.<expires s>.<24 hex nonce>.<base64url hmac-sha256>`, keyed by the secret and the app password. */
+export function createSessionAuth(o: SessionAuthOptions): SessionAuth {
   if (!COOKIE_NAME_RE.test(o.cookieName)) throw new Error(`invalid cookie name: ${o.cookieName}`);
   if (typeof o.secret === 'string') assertSecretLength(o.secret);
   const days = o.days ?? SESSION_DAYS;
   const secret = (): string => (typeof o.secret === 'function' ? o.secret() : o.secret);
-  const auth: SessionAuth = {
+  let boundPassword: string | (() => string) | undefined = o.password;
+  const password = (): string => {
+    const p = typeof boundPassword === 'function' ? boundPassword() : boundPassword;
+    return typeof p === 'string' ? p : '';
+  };
+  const previous = (): readonly string[] => {
+    const list = typeof o.previousSecrets === 'function' ? o.previousSecrets() : o.previousSecrets;
+    return Array.isArray(list) ? list : [];
+  };
+  const hostName = `__Host-${o.cookieName}`;
+  const nameFor = (secure: boolean): string => (secure ? hostName : o.cookieName);
+  const issue = (now: number = Date.now()): string => {
+    const s = secret();
+    if (s === '') throw new Error('session secret is empty');
+    assertSecretLength(s);
+    const expires = Math.floor(now / 1000) + Math.round(days * 86400);
+    const body = `${AUTH_TOKEN_VERSION}.${expires}.${randomBytes(12).toString('hex')}`;
+    return `${body}.${createHmac('sha256', sessionKey(s, password())).update(body).digest('base64url')}`;
+  };
+  const verify = (token: string | null | undefined, now: number = Date.now()): boolean => {
+    if (!token || typeof token !== 'string') return false;
+    const m = AUTH_TOKEN_RE.exec(token);
+    if (!m) return false;
+    const expires = Number(m[1]);
+    if (!Number.isFinite(expires) || expires * 1000 <= now) return false;
+    const signed = token.slice(0, token.length - m[3].length - 1);
+    const pw = password();
+    let ok = false;
+    for (const s of [secret(), ...previous()]) {
+      if (typeof s !== 'string' || Buffer.byteLength(s) < MIN_SECRET_BYTES) continue;
+      // Every candidate is checked, so the time taken does not say which one matched.
+      if (equalStrings(createHmac('sha256', sessionKey(s, pw)).update(signed).digest('base64url'), m[3])) ok = true;
+    }
+    return ok;
+  };
+  const auth: SessionAuth & { [BIND_PASSWORD]: (p: string | (() => string)) => void } = {
     cookieName: o.cookieName,
     days,
-    issue: (now) => createSessionToken(secret(), now, days),
-    verify: (token, now) => verifySessionToken(secret(), token, { now, legacyHex: o.legacyHex }),
-    isAuthed: (header, now) => auth.verify(readCookie(header, o.cookieName), now),
+    cookieNameFor: nameFor,
+    issue,
+    verify,
+    isAuthed: (header, now, secure) => {
+      if (secure !== undefined) return verify(readCookie(header, nameFor(secure)), now);
+      const prefixed = readCookie(header, hostName);
+      return verify(prefixed !== undefined ? prefixed : readCookie(header, o.cookieName), now);
+    },
     setCookie: (secure, now) =>
-      `${o.cookieName}=${auth.issue(now)}; Max-Age=${Math.round(days * 86400)}; Path=/; HttpOnly; SameSite=Lax${secure ? '; Secure' : ''}`,
-    clearCookie: () => `${o.cookieName}=; Max-Age=0; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; SameSite=Lax`,
+      `${nameFor(secure)}=${issue(now)}; Max-Age=${Math.round(days * 86400)}; Path=/; HttpOnly; SameSite=Lax${secure ? '; Secure' : ''}`,
+    clearCookie: (secure = false) =>
+      `${nameFor(secure)}=; Max-Age=0; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; SameSite=Lax${secure ? '; Secure' : ''}`,
+    [BIND_PASSWORD]: (p) => {
+      if (boundPassword === undefined) boundPassword = p;
+    },
   };
   return auth;
 }

@@ -52,28 +52,49 @@ function limiterBucket(address: string): string {
 /** The limiter key of every request that has no address at all (no socket, nothing trusted). */
 export const NO_ADDRESS_KEY = 'no-address';
 
-export function isAuthed(c: Context, auth: SessionAuth): boolean {
-  return auth.isAuthed(c.req.header('cookie'));
+/** The `secure` option each SessionAuth's login was mounted with, so the session helpers read the same cookie. */
+const sessionSecure = new WeakMap<SessionAuth, boolean | ((c: Context) => boolean)>();
+/** Same registered symbol as in ./session (each entry point is bundled with its own copy of it). */
+const BIND_PASSWORD = Symbol.for('nish-ui.session.bindPassword');
+
+const sessionSecureOf = (c: Context, auth: SessionAuth, secure: boolean | undefined): boolean | undefined => {
+  if (secure !== undefined) return secure;
+  const mounted = sessionSecure.get(auth);
+  return typeof mounted === 'function' ? mounted(c) : mounted;
+};
+
+/** secure picks the cookie (`__Host-<name>` when true); left out, the login's `secure` option is used, and
+ *  without a mounted login the `__Host-` cookie when present, else the plain one. */
+export function isAuthed(c: Context, auth: SessionAuth, secure?: boolean): boolean {
+  return auth.isAuthed(c.req.header('cookie'), undefined, sessionSecureOf(c, auth, secure));
 }
 
 export function startSession(c: Context, auth: SessionAuth, secure: boolean): void {
   c.header('Set-Cookie', auth.setCookie(secure), { append: true });
 }
 
-export function endSession(c: Context, auth: SessionAuth): void {
-  c.header('Set-Cookie', auth.clearCookie(), { append: true });
+/** Clears the session cookie; left out, secure follows the login's option, and without one both names are cleared. */
+export function endSession(c: Context, auth: SessionAuth, secure?: boolean): void {
+  const s = sessionSecureOf(c, auth, secure);
+  if (s === undefined) {
+    c.header('Set-Cookie', auth.clearCookie(false), { append: true });
+    c.header('Set-Cookie', auth.clearCookie(true), { append: true });
+  } else {
+    c.header('Set-Cookie', auth.clearCookie(s), { append: true });
+  }
 }
 
-/** 401 `{ error: message }` (default 'Log in to see this.') unless authed. */
-export function requireSession(auth: SessionAuth, opts?: { message?: string }): MiddlewareHandler {
+/** 401 `{ error: message }` (default 'Log in to see this.') unless authed. `secure` as in isAuthed. */
+export function requireSession(auth: SessionAuth, opts?: { message?: string; secure?: boolean | ((c: Context) => boolean) }): MiddlewareHandler {
   const message = opts?.message ?? 'Log in to see this.';
   return async (c, next) => {
-    if (!isAuthed(c, auth)) return c.json({ error: message }, 401);
+    const secure = typeof opts?.secure === 'function' ? opts.secure(c) : opts?.secure;
+    if (!isAuthed(c, auth, secure)) return c.json({ error: message }, 401);
     await next();
   };
 }
 
-/** The most a login body may be, in bytes (declared) or characters (read): a password is at most 1024 characters. */
+/** The most a login body may be, in bytes: a password is at most 1024 characters. */
 const LOGIN_BODY_MAX = 16 * 1024;
 
 export interface LoginOptions {
@@ -97,15 +118,20 @@ export interface LoginOptions {
 
 /** POST handler: limiter key clientIpOf(c, trustProxy) (an IPv6 address keys on its /64), or NO_ADDRESS_KEY (one shared bucket) when the
  *  request has no address; limiter.hit(key) first, before any await, false -> 429; body via
- *  c.req.text() capped at 16 KB (a larger Content-Length or body = 413) then JSON.parse (failure = {}); password must be a string of at most 1024 chars and match (exact
+ *  a capped read of at most 16 KB (a larger Content-Length = 413 unread; a chunked body stops being read and is 413
+ *  as soon as it passes 16 KB) then JSON.parse (failure = {}); password must be a string of at most 1024 chars and match (exact
  *  unless caseInsensitive), else wait failDelayMs (plus failBudget.delayMs once more than failBudget.max
  *  failures landed across all clients inside its window; delay only, never a lockout), 401; success -> limiter.reset, startSession,
- *  onSuccess. */
+ *  onSuccess. Binds `password` to the auth when it was made without one (so a new password signs every session
+ *  out) and records `secure` for isAuthed, requireSession and endSession. */
 export function loginHandler(o: LoginOptions): Handler {
   const tooMany = o.messages?.tooMany ?? 'Too many tries. Wait a minute and try again.';
   const wrong = o.messages?.wrong ?? 'That password is not right.';
   const errorBody = o.errorBody ?? ((_kind, message) => ({ error: message }));
   let budget = { count: 0, reset: 0 };
+  const bind = (o.auth as { [BIND_PASSWORD]?: (p: string | (() => string)) => void })[BIND_PASSWORD];
+  if (typeof bind === 'function') bind(o.password);
+  if (!sessionSecure.has(o.auth)) sessionSecure.set(o.auth, o.secure);
   return async (c) => {
     const ip = clientIpOf(c, o.trustProxy);
     const key = ip === null ? NO_ADDRESS_KEY : limiterBucket(ip);
@@ -114,8 +140,8 @@ export function loginHandler(o: LoginOptions): Handler {
     const declared = Number(c.req.header('content-length') ?? 0);
     if (declared > LOGIN_BODY_MAX) return c.json({ error: 'Request too large.' }, 413);
     try {
-      const text = await c.req.text();
-      if (text.length > LOGIN_BODY_MAX) return c.json({ error: 'Request too large.' }, 413);
+      const text = await readCapped(c.req.raw, LOGIN_BODY_MAX);
+      if (text === null) return c.json({ error: 'Request too large.' }, 413);
       body = JSON.parse(text);
     } catch {
       body = {};
@@ -150,7 +176,7 @@ export function mountSessionRoutes<E extends Env>(app: Hono<E>, o: LoginOptions 
   app.get(`${base}/me`, (c) => c.json({ authed: isAuthed(c, o.auth) }));
   app.post(`${base}/login`, loginHandler(o));
   app.post(`${base}/logout`, (c) => {
-    endSession(c, o.auth);
+    endSession(c, o.auth, typeof o.secure === 'function' ? o.secure(c) : o.secure);
     return c.json({ authed: false });
   });
 }
@@ -182,6 +208,9 @@ export function onErrorHandler(log?: (line: string) => void): ErrorHandler {
   };
 }
 
+/** The most an inbox action body may be, in bytes. */
+const INBOX_BODY_MAX = 64 * 1024;
+
 export interface InboxActionRouteOptions {
   port: number;
   source: string;
@@ -192,7 +221,8 @@ export interface InboxActionRouteOptions {
   refused?: Record<string, unknown>; // { error: 'Log in to see this.' }
 }
 
-/** POST <path>: not isInboxCall -> 401 refused (body unread); parseInboxActionCall null -> 400
+/** POST <path>: not isInboxCall -> 401 refused (body unread); a body over 64 KB -> 413 (read no further);
+ *  parseInboxActionCall null -> 400
  *  { error: `Not an inbox action from ${source}.` }; verify false -> log
  *  `inbox action <actionId>: refused (no current action token)` (no dedupeKey) and 401 refused;
  *  else run, log `inbox action <actionId> on <dedupeKey>: <status>`, answer c.json(body, status).
@@ -204,8 +234,12 @@ export function mountInboxAction<E extends Env>(app: Hono<E>, o: InboxActionRout
       return c.json(refused, 401);
     }
     let body: unknown = null;
+    const declared = Number(c.req.header('content-length') ?? 0);
+    if (declared > INBOX_BODY_MAX) return c.json({ error: 'Request too large.' }, 413);
     try {
-      body = await c.req.json();
+      const text = await readCapped(c.req.raw, INBOX_BODY_MAX);
+      if (text === null) return c.json({ error: 'Request too large.' }, 413);
+      body = JSON.parse(text);
     } catch {
       body = null;
     }
